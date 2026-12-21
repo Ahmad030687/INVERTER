@@ -118,30 +118,19 @@ def main():
     soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
     print(f"Device SN: {dev['sn']} | Battery SOC: {soc}% | Reported Mode: {current_mode}")
 
-    # Window 1: 02:00 AM to 02:29 AM PKT -> Switch to SUB if battery < 42%
+    # 1. Night Shift (02:00 AM - 02:29 AM PKT): Force SUB regardless of battery %
     if now_pkt.hour == 2 and now_pkt.minute < 30:
-        if soc is not None and soc >= 42.0:
-            print(f"Battery is already {soc}% (>= 42%). Ensuring SBU mode.")
-            if current_mode != "SBU":
-                set_inverter_mode(token, secret, dev, "SBU")
-        else:
-            print("02:00 AM window active and battery < 42%. Switching to SUB mode...")
-            set_inverter_mode(token, secret, dev, "SUB")
+        print("02:00 AM window active -> Switching inverter to SUB (WAPDA) mode...")
+        set_inverter_mode(token, secret, dev, "SUB")
 
-    # Window 2: 02:30 AM to 11:59 AM PKT -> Restore SBU as soon as battery reaches >= 42%
-    elif (now_pkt.hour == 2 and now_pkt.minute >= 30) or (3 <= now_pkt.hour <= 11):
-        if soc is not None and soc >= 42.0:
-            if current_mode == "SBU":
-                print(f"Battery is {soc}% (>= 42%) and already in SBU mode. No action needed.")
-            else:
-                print(f"Battery reached {soc}% (>= 42%)! Restoring SBU mode...")
-                set_inverter_mode(token, secret, dev, "SBU")
-        else:
-            print(f"Battery is {soc}% (< 42%). Keeping SUB mode until 42%.")
+    # 2. Morning Restore (07:30 AM - 08:30 AM PKT): Restore SBU when solar starts
+    elif (now_pkt.hour == 7 and now_pkt.minute >= 30) or (now_pkt.hour == 8 and now_pkt.minute < 30):
+        print("Morning solar window active -> Restoring SBU (Solar + Battery) mode...")
+        set_inverter_mode(token, secret, dev, "SBU")
+
     else:
-        print("Outside night schedule window (02:00 - 12:00 PKT). Status check complete.")
+        print("Standby window. No mode change needed right now.")
 
 
 if __name__ == "__main__":
     main()
-
