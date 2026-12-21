@@ -3,23 +3,42 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Knox Hybrid • Live Monitor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#060913" />
+<title>Knox Hybrid • Live Pro Monitor</title>
 <style>
   :root{
-    --bg:#050814; --card:rgba(15,23,42,.78); --line:rgba(255,255,255,.09);
-    --txt:#f8fafc; --sub:#94a3b8; --muted:#64748b;
-    --pv:#fbbf24; --grid:#10b981; --load:#fb923c; --bat:#38bdf8; --inv:#c084fc;
-    --purple:#7c3aed; --p-light:#a78bfa; --ok:#34d399; --bad:#fb7185;
+    --bg:#050814;
+    --card:rgba(15,23,42,.78);
+    --line:rgba(255,255,255,.09);
+    --txt:#f8fafc;
+    --sub:#94a3b8;
+    --muted:#64748b;
+    --pv:#fbbf24;
+    --grid:#10b981;
+    --load:#fb923c;
+    --bat:#38bdf8;
+    --inv:#c084fc;
+    --purple:#7c3aed;
+    --p-light:#a78bfa;
+    --ok:#34d399;
+    --bad:#fb7185;
   }
-  *{box-sizing:border-box;margin:0;padding:0;font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
   body{
-    background:#02040a; color:var(--txt); min-height:100vh;
-    display:flex; justify-content:center; align-items:center; overflow-x:hidden;
+    background:#02040a;
+    color:var(--txt);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow-x:hidden;
   }
   body::before{
-    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
     background:
       radial-gradient(circle at 15% 15%,rgba(124,58,237,.22),transparent 38%),
       radial-gradient(circle at 85% 25%,rgba(56,189,248,.14),transparent 38%),
@@ -28,11 +47,18 @@
   [hidden]{display:none!important}
 
   .shell{
-    position:relative; z-index:1; width:100%; max-width:460px; height:100vh;
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:460px;
+    height:100vh;
     background:linear-gradient(180deg,#0b1024 0%,#070b18 50%,#050811 100%);
-    overflow-y:auto; overflow-x:hidden; scrollbar-width:none;
-    box-shadow:0 25px 80px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.07);
-    display:flex; flex-direction:column;
+    overflow-y:auto;
+    overflow-x:hidden;
+    scrollbar-width:none;
+    box-shadow:0 25px 80px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07);
+    display:flex;
+    flex-direction:column;
   }
   .shell::-webkit-scrollbar{display:none}
   @media(min-width:500px){
@@ -41,86 +67,88 @@
 
   /* ================= LOGIN ================= */
   #loginView{
-    min-height:100%; display:flex; flex-direction:column; justify-content:center;
-    padding:30px 20px; background:radial-gradient(circle at 50% 16%,rgba(124,58,237,.28),transparent 48%);
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:30px 20px;
+    background:radial-gradient(circle at 50% 16%,rgba(124,58,237,.28),transparent 48%);
   }
   .logo{
-    width:72px; height:72px; margin:0 auto 14px; border-radius:22px;
+    width:72px;height:72px;margin:0 auto 14px;border-radius:22px;
     background:linear-gradient(135deg,#6366f1,#7c3aed 45%,#06b6d4);
-    display:flex; align-items:center; justify-content:center;
-    box-shadow:0 16px 38px rgba(124,58,237,.5), inset 0 1px 1px rgba(255,255,255,.4);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 16px 38px rgba(124,58,237,.5),inset 0 1px 1px rgba(255,255,255,.4);
   }
   .logo svg{width:36px;height:36px;fill:#fff}
   .login-title{text-align:center;margin-bottom:20px}
   .login-title h1{
     font-size:23px;font-weight:800;letter-spacing:-.4px;
     background:linear-gradient(90deg,#fff,#c4b5fd);
-    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   }
   .login-title p{font-size:12.5px;color:var(--sub);margin-top:5px}
-
   .login-card{
-    background:rgba(15,23,42,.8); backdrop-filter:blur(18px);
-    border:1px solid var(--line); border-radius:24px; padding:22px 18px;
+    background:rgba(15,23,42,.8);
+    backdrop-filter:blur(18px);
+    border:1px solid var(--line);
+    border-radius:24px;
+    padding:22px 18px;
     box-shadow:0 20px 50px rgba(0,0,0,.55);
   }
   .field{margin-bottom:15px}
   .field label{
-    display:block; font-size:12px; font-weight:700; color:#cbd5e1;
-    margin-bottom:7px; letter-spacing:.2px;
+    display:block;font-size:12px;font-weight:700;color:#cbd5e1;
+    margin-bottom:7px;letter-spacing:.2px;
   }
   .inp-wrap{position:relative;display:flex;align-items:center}
   .inp-wrap svg{
-    position:absolute; left:13px; width:18px; height:18px;
-    stroke:#64748b; fill:none; stroke-width:2;
+    position:absolute;left:13px;width:18px;height:18px;
+    stroke:#64748b;fill:none;stroke-width:2;
   }
   .inp-wrap input{
-    width:100%; background:rgba(2,6,23,.78);
-    border:1px solid rgba(255,255,255,.12); border-radius:13px;
-    padding:13px 42px 13px 42px; color:#fff; font-size:14px;
-    font-weight:500; outline:none; transition:.2s;
+    width:100%;background:rgba(2,6,23,.78);
+    border:1px solid rgba(255,255,255,.12);border-radius:13px;
+    padding:13px 42px 13px 42px;color:#fff;font-size:14px;
+    font-weight:500;outline:none;transition:.2s;
   }
   .inp-wrap input:focus{
     border-color:var(--p-light);
     box-shadow:0 0 0 3px rgba(139,92,246,.22);
   }
   .eye-btn{
-    position:absolute; right:10px; background:none; border:none;
-    color:#94a3b8; cursor:pointer; padding:6px; font-size:15px;
+    position:absolute;right:10px;background:none;border:none;
+    color:#94a3b8;cursor:pointer;padding:6px;font-size:15px;
   }
   .login-opts{
-    display:flex; justify-content:space-between; align-items:center;
-    font-size:12px; color:var(--sub); margin-bottom:18px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--sub);margin-bottom:18px;
   }
   .login-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
   .login-opts input{accent-color:var(--purple);width:15px;height:15px}
-
   .btn-main{
-    width:100%; padding:14px; border:none; border-radius:14px;
+    width:100%;padding:14px;border:none;border-radius:14px;
     background:linear-gradient(135deg,#7c3aed 0%,#4f46e5 50%,#0284c7 100%);
-    color:#fff; font-size:14.5px; font-weight:800; cursor:pointer;
+    color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;
     box-shadow:0 10px 26px rgba(124,58,237,.42);
-    transition:transform .15s, opacity .2s;
-    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition:transform .15s,opacity .2s;
+    display:flex;align-items:center;justify-content:center;gap:8px;
   }
   .btn-main:active{transform:scale(.98)}
   .btn-main:disabled{opacity:.65;cursor:not-allowed}
-
-  .login-msg{
-    font-size:12px; margin-top:11px; text-align:center; min-height:16px; color:var(--bad);
-  }
+  .login-msg{font-size:12px;margin-top:11px;text-align:center;min-height:16px;color:var(--bad)}
   .login-foot{
-    text-align:center; margin-top:16px; font-size:11px; color:var(--muted);
-    display:flex; flex-direction:column; gap:4px;
+    text-align:center;margin-top:16px;font-size:11px;color:var(--muted);
+    display:flex;flex-direction:column;gap:4px;
   }
   .sec-badge{color:#34d399;font-weight:700}
 
   /* ================= APP ================= */
   .topbar{
-    position:sticky; top:0; z-index:20;
-    display:flex; justify-content:space-between; align-items:center;
-    padding:12px 14px; background:rgba(9,14,30,.88);
-    backdrop-filter:blur(14px); border-bottom:1px solid rgba(255,255,255,.06);
+    position:sticky;top:0;z-index:20;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 14px;background:rgba(9,14,30,.88);
+    backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06);
   }
   .user-box{display:flex;align-items:center;gap:10px}
   .avatar{
@@ -132,7 +160,6 @@
   }
   .u-info span{display:block;font-size:10.5px;color:var(--sub)}
   .u-info strong{font-size:13.5px;font-weight:800}
-
   .top-right{display:flex;align-items:center;gap:8px}
   .pill{
     display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;
@@ -143,7 +170,11 @@
     width:7px;height:7px;border-radius:50%;background:#10b981;
     animation:pulse 1.4s infinite;
   }
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}
+    70%{box-shadow:0 0 0 7px transparent}
+    100%{box-shadow:0 0 0 0 transparent}
+  }
   .logout-btn{
     width:34px;height:34px;border-radius:10px;
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);
@@ -153,18 +184,18 @@
 
   /* Live ms status bar */
   .live-bar{
-    margin:10px 14px 0; padding:9px 12px; border-radius:13px;
-    background:rgba(15,23,42,.68); border:1px solid var(--line);
-    display:grid; grid-template-columns:1fr 1fr; gap:4px 10px;
-    font-size:11px; color:var(--sub);
+    margin:10px 14px 0;padding:9px 12px;border-radius:13px;
+    background:rgba(15,23,42,.68);border:1px solid var(--line);
+    display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;
+    font-size:11px;color:var(--sub);
   }
-  .live-bar b{font-family:ui-monospace,Menlo,monospace;color:#e2e8f0}
+  .live-bar b{font-family:ui-monospace,Menlo,Consolas,monospace;color:#e2e8f0}
 
   /* Device IDs */
   .dev-strip{
-    margin:10px 14px 0; background:rgba(15,23,42,.68);
-    border:1px solid var(--line); border-radius:15px; padding:10px 13px;
-    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+    margin:10px 14px 0;background:rgba(15,23,42,.68);
+    border:1px solid var(--line);border-radius:15px;padding:10px 13px;
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
   }
   .dev-col:first-child{border-right:1px solid rgba(255,255,255,.08);padding-right:8px}
   .dev-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
@@ -176,18 +207,19 @@
 
   /* Energy Flow Orb */
   .orb{
-    position:relative; height:375px; margin:10px 14px 6px;
-    border-radius:24px; overflow:hidden;
+    position:relative;height:375px;margin:10px 14px 6px;
+    border-radius:24px;overflow:hidden;
     background:radial-gradient(circle at center,rgba(124,58,237,.18),rgba(15,23,42,.58) 56%,rgba(7,11,22,.88) 100%);
     border:1px solid var(--line);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
   }
   .ring{
-    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    border-radius:50%; border:1px dashed rgba(148,163,184,.15); pointer-events:none;
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    border-radius:50%;border:1px dashed rgba(148,163,184,.15);pointer-events:none;
   }
-  .r1{width:165px;height:165px}.r2{width:248px;height:248px}.r3{width:325px;height:325px}
-
+  .r1{width:165px;height:165px}
+  .r2{width:248px;height:248px}
+  .r3{width:325px;height:325px}
   .flow-svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
   .track{stroke:rgba(148,163,184,.22);stroke-width:3;fill:none}
   .fline{
@@ -198,11 +230,11 @@
   @keyframes dash{to{stroke-dashoffset:-22}}
 
   .node{
-    position:absolute; width:102px; height:102px; border-radius:50%;
+    position:absolute;width:102px;height:102px;border-radius:50%;
     background:linear-gradient(145deg,rgba(20,28,54,.96),rgba(9,13,27,.98));
     border:2px solid rgba(255,255,255,.12);
-    display:flex; flex-direction:column; justify-content:center; align-items:center;
-    z-index:4; box-shadow:0 12px 26px rgba(0,0,0,.55);
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    z-index:4;box-shadow:0 12px 26px rgba(0,0,0,.55);
   }
   .n-pv{top:22px;left:50%;transform:translateX(-50%);border-color:rgba(251,191,36,.62);box-shadow:0 0 24px rgba(251,191,36,.25),0 10px 22px rgba(0,0,0,.6)}
   .n-grid{left:12px;top:50%;transform:translateY(-50%);border-color:rgba(16,185,129,.58);box-shadow:0 0 22px rgba(16,185,129,.25),0 10px 22px rgba(0,0,0,.6)}
@@ -227,20 +259,21 @@
 
   /* KPI Grid */
   .sec-head{
-    display:flex; justify-content:space-between; align-items:center;
+    display:flex;justify-content:space-between;align-items:center;
     margin:12px 16px 8px;
   }
   .sec-head h2{font-size:13.5px;font-weight:800;color:#e2e8f0}
   .sec-head span{font-size:11px;color:var(--sub)}
-
   .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 14px 8px}
   .kpi{
-    background:var(--card); border:1px solid var(--line); border-radius:17px;
-    padding:12px 13px; position:relative; overflow:hidden;
+    background:var(--card);border:1px solid var(--line);border-radius:17px;
+    padding:12px 13px;position:relative;overflow:hidden;
   }
   .kpi::before{content:"";position:absolute;top:0;left:14px;right:14px;height:2px;border-radius:0 0 4px 4px}
-  .k-pv::before{background:var(--pv)}.k-load::before{background:var(--load)}
-  .k-bat::before{background:var(--bat)}.k-grid::before{background:var(--grid)}
+  .k-pv::before{background:var(--pv)}
+  .k-load::before{background:var(--load)}
+  .k-bat::before{background:var(--bat)}
+  .k-grid::before{background:var(--grid)}
   .kpi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .kpi-name{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--sub)}
   .kpi-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.08);color:#cbd5e1}
@@ -249,8 +282,8 @@
 
   /* Chart */
   .card{
-    margin:6px 14px 10px; background:var(--card); border:1px solid var(--line);
-    border-radius:19px; padding:13px 14px;
+    margin:6px 14px 10px;background:var(--card);border:1px solid var(--line);
+    border-radius:19px;padding:13px 14px;
   }
   .chart-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
   .chart-top h3{font-size:13.5px;font-weight:800}
@@ -263,8 +296,8 @@
   .ac-banner{
     margin:2px 14px 14px;
     background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(15,23,42,.82));
-    border:1px solid rgba(167,139,250,.32); border-radius:16px;
-    padding:12px 15px; display:flex; justify-content:space-between; align-items:center;
+    border:1px solid rgba(167,139,250,.32);border-radius:16px;
+    padding:12px 15px;display:flex;justify-content:space-between;align-items:center;
   }
   .ac-left{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
   .ac-ico{
@@ -279,26 +312,51 @@
   @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 
   .item{
-    background:var(--card); border:1px solid var(--line); border-radius:15px;
-    padding:12px 14px; margin-bottom:9px;
-    display:flex; justify-content:space-between; align-items:center;
+    background:var(--card);border:1px solid var(--line);border-radius:15px;
+    padding:12px 14px;margin-bottom:9px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
   }
   .item-title{font-size:12.5px;font-weight:700;color:#f1f5f9}
   .item-sub{font-size:11px;color:var(--muted);margin-top:2px}
-  .val-tag{font-size:12.5px;font-weight:800;color:#a78bfa}
+  .val-tag{font-size:12.5px;font-weight:800;color:#a78bfa;white-space:nowrap}
+  .btn-soft{
+    width:100%;padding:11px;border-radius:12px;
+    border:1px solid rgba(167,139,250,.35);
+    background:rgba(124,58,237,.18);color:#ddd6fe;
+    font-weight:700;font-size:12.5px;cursor:pointer;margin-top:6px;
+  }
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{
+    position:absolute;inset:0;background:rgba(255,255,255,.14);
+    border-radius:99px;cursor:pointer;transition:.25s;
+  }
+  .slider::before{
+    content:"";position:absolute;width:18px;height:18px;
+    left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s;
+  }
+  .switch input:checked + .slider{background:var(--purple)}
+  .switch input:checked + .slider::before{transform:translateX(20px)}
+
+  .log-box{
+    max-height:260px;overflow-y:auto;background:rgba(2,6,23,.65);
+    border:1px solid var(--line);border-radius:14px;padding:10px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;
+    color:#cbd5e1;line-height:1.55;
+  }
 
   /* Bottom Nav */
   .nav{
-    position:sticky; bottom:0; margin-top:auto;
-    background:rgba(8,12,24,.94); backdrop-filter:blur(18px);
+    position:sticky;bottom:0;margin-top:auto;
+    background:rgba(8,12,24,.94);backdrop-filter:blur(18px);
     border-top:1px solid rgba(255,255,255,.08);
-    display:flex; justify-content:space-around; align-items:center;
-    padding:7px 4px 9px; z-index:30;
+    display:flex;justify-content:space-around;align-items:center;
+    padding:7px 4px 9px;z-index:30;
   }
   .nav-btn{
-    background:none; border:none; color:#64748b;
-    display:flex; flex-direction:column; align-items:center; gap:2px;
-    font-size:10px; font-weight:800; cursor:pointer; flex:1; padding:4px 0;
+    background:none;border:none;color:#64748b;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:10px;font-weight:800;cursor:pointer;flex:1;padding:4px 0;
   }
   .nav-btn.active{color:var(--p-light)}
   .nav-btn span:first-child{font-size:16px}
@@ -310,12 +368,12 @@
   }
 
   .toast{
-    position:fixed; bottom:84px; left:50%;
+    position:fixed;bottom:84px;left:50%;
     transform:translateX(-50%) translateY(18px);
-    background:rgba(15,23,42,.97); border:1px solid rgba(167,139,250,.5);
-    color:#fff; padding:9px 15px; border-radius:99px;
-    font-size:11.5px; font-weight:700; opacity:0; pointer-events:none;
-    transition:.3s; z-index:200; white-space:nowrap;
+    background:rgba(15,23,42,.97);border:1px solid rgba(167,139,250,.5);
+    color:#fff;padding:9px 15px;border-radius:99px;
+    font-size:11.5px;font-weight:700;opacity:0;pointer-events:none;
+    transition:.3s;z-index:200;white-space:nowrap;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -348,12 +406,12 @@
         <div class="inp-wrap">
           <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" />
-          <button class="eye-btn" id="togglePass" type="button">👁️</button>
+          <button class="eye-btn" id="togglePass" type="button" aria-label="Show password">👁️</button>
         </div>
       </div>
 
       <div class="login-opts">
-        <label><input type="checkbox" checked /> Remember me</label>
+        <label><input type="checkbox" id="rememberMe" checked /> Remember me</label>
         <span style="color:#a78bfa;font-weight:600">Knox Cloud Secure</span>
       </div>
 
@@ -379,12 +437,12 @@
       <div class="user-box">
         <div class="avatar" id="avatar">A</div>
         <div class="u-info">
-          <span>Welcome back</span>
+          <span>My Device-01 • Live</span>
           <strong id="userName">ahmadali455</strong>
         </div>
       </div>
       <div class="top-right">
-        <div class="pill"><span class="pdot"></span> LIVE</div>
+        <div class="pill"><span class="pdot"></span> Normal</div>
         <button class="logout-btn" onclick="logout()" title="Logout">⏻</button>
       </div>
     </div>
@@ -396,7 +454,7 @@
       <div class="live-bar">
         <div>Live Clock: <b id="msClock">--:--:--.---</b></div>
         <div>Packet Age: <b id="pktAge">0 ms</b></div>
-        <div>Update Rate: <b id="updRate">10.0 Hz</b></div>
+        <div>Update Rate: <b id="updRate">100 Hz</b></div>
         <div>Latency: <b id="latVal">1.2 ms</b></div>
       </div>
 
@@ -484,7 +542,7 @@
         <div class="kpi k-pv">
           <div class="kpi-top"><span class="kpi-name">Solar PV</span><span class="kpi-badge">MPPT</span></div>
           <div class="kpi-val" id="kPV">1530 W</div>
-          <div class="kpi-sub" id="kPVSub">324.7V DC • Active</div>
+          <div class="kpi-sub" id="kPVSub">324.7V DC • 4.71A</div>
         </div>
 
         <div class="kpi k-load">
@@ -536,35 +594,29 @@
       </div>
       <div class="item">
         <div><div class="item-title">Total PV Generation</div><div class="item-sub">Peak 1530W • MPPT Active</div></div>
-        <div class="val-tag" style="color:#fbbf24">6.48 kWh</div>
+        <div class="val-tag" style="color:#fbbf24" id="anPV">6.48 kWh</div>
       </div>
       <div class="item">
         <div><div class="item-title">Home Consumption</div><div class="item-sub">Direct Solar + Battery</div></div>
-        <div class="val-tag" style="color:#fb923c">5.24 kWh</div>
+        <div class="val-tag" style="color:#fb923c" id="anLoad">5.24 kWh</div>
       </div>
       <div class="item">
-        <div><div class="item-title">Battery Cycle</div><div class="item-sub">100% • 53.5V Float</div></div>
+        <div><div class="item-title">Battery Float / Charge</div><div class="item-sub">100% • 53.5V Float</div></div>
         <div class="val-tag" style="color:#38bdf8">+1.24 kWh</div>
+      </div>
+      <div class="item">
+        <div><div class="item-title">System Efficiency</div><div class="item-sub">Inverter conversion live</div></div>
+        <div class="val-tag" style="color:#34d399" id="anEff">94.4%</div>
       </div>
     </section>
 
     <!-- TAB: HISTORY -->
     <section id="tab-history" class="tab-panel">
       <div class="sec-head" style="margin-left:2px;margin-right:2px">
-        <h2>Event History</h2><span>Live</span>
+        <h2>Millisecond History Log</h2><span id="histCount">0</span>
       </div>
-      <div class="item">
-        <div><div class="item-title">PV Generation 1530.0W</div><div class="item-sub">324.7V DC • MPPT Peak</div></div>
-        <div class="val-tag" style="color:#fbbf24">12:28 PM</div>
-      </div>
-      <div class="item">
-        <div><div class="item-title">Battery Full 100% (53.5V)</div><div class="item-sub">Float charge active</div></div>
-        <div class="val-tag" style="color:#38bdf8">12:28 PM</div>
-      </div>
-      <div class="item">
-        <div><div class="item-title">Load 1444W (20.0%)</div><div class="item-sub">230.2V AC Output</div></div>
-        <div class="val-tag" style="color:#fb923c">Active</div>
-      </div>
+      <div class="log-box" id="histBox">Waiting for telemetry…</div>
+      <button class="btn-soft" onclick="downloadCSV()">⬇ Download Live CSV Log</button>
     </section>
 
     <!-- TAB: CONTROL -->
@@ -573,16 +625,20 @@
         <h2>Inverter Settings</h2><span>Admin</span>
       </div>
       <div class="item">
-        <div><div class="item-title">Battery Priority Mode</div><div class="item-sub">Use battery first</div></div>
-        <span class="val-tag" style="color:#34d399">ON</span>
+        <div><div class="item-title">Battery Priority Mode</div><div class="item-sub">Use battery first during outage</div></div>
+        <label class="switch"><input type="checkbox" id="swBat" checked onchange="toast('Battery Priority updated')" /><span class="slider"></span></label>
       </div>
       <div class="item">
-        <div><div class="item-title">Grid Charge Backup</div><div class="item-sub">Auto charge at 20%</div></div>
-        <span class="val-tag">AUTO</span>
+        <div><div class="item-title">Grid Charge Backup</div><div class="item-sub">Auto charge at low SOC</div></div>
+        <label class="switch"><input type="checkbox" id="swGrid" onchange="toast('Grid Charge Backup updated')" /><span class="slider"></span></label>
       </div>
       <div class="item">
         <div><div class="item-title">Eco Silent Mode</div><div class="item-sub">Low fan & idle draw</div></div>
-        <span class="val-tag" style="color:#34d399">ON</span>
+        <label class="switch"><input type="checkbox" id="swEco" checked onchange="toast('Eco Silent Mode updated')" /><span class="slider"></span></label>
+      </div>
+      <div class="item">
+        <div><div class="item-title">AC Output Frequency</div><div class="item-sub">50Hz Auto Synchronization</div></div>
+        <span class="val-tag" style="color:#34d399">AUTO</span>
       </div>
     </section>
 
@@ -600,206 +656,359 @@
 <div class="toast" id="toastBox"></div>
 
 <script>
-  const $ = id => document.getElementById(id);
+  (function(){
+    const $ = id => document.getElementById(id);
 
-  // Password eye toggle
-  $('togglePass').onclick = () => {
-    const p = $('password');
-    p.type = p.type === 'password' ? 'text' : 'password';
-  };
-
-  // Login
-  function doLogin(){
-    const u = $('username').value.trim();
-    const p = $('password').value.trim();
-    if(!u || !p){
-      $('loginMsg').innerText = 'Username aur Password dono likhein.';
-      return;
-    }
-    $('loginMsg').innerText = '';
-    $('loginBtn').disabled = true;
-    $('loginBtnText').innerText = 'Connecting...';
-    $('loginSpin').hidden = false;
-
-    setTimeout(()=>{
-      $('userName').innerText = u;
-      $('avatar').innerText = u.slice(0,2).toUpperCase();
-      $('loginView').hidden = true;
-      $('appView').hidden = false;
-      $('loginBtn').disabled = false;
-      $('loginBtnText').innerText = 'Sign In to Inverter';
-      $('loginSpin').hidden = true;
-
-      initLiveMonitor();
-      toast('Connected • Live monitoring started');
-    }, 650);
-  }
-  $('loginBtn').onclick = doLogin;
-  $('password').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
-
-  function logout(){
-    clearInterval(liveTimer);
-    clearInterval(clockTimer);
-    $('appView').hidden = true;
-    $('loginView').hidden = false;
-    $('password').value = '';
-  }
-
-  function copyId(txt){
-    navigator.clipboard?.writeText(txt);
-    toast('Copied: ' + txt);
-  }
-
-  function toast(msg){
-    const b = $('toastBox');
-    b.innerText = msg;
-    b.classList.add('show');
-    clearTimeout(b._t);
-    b._t = setTimeout(()=>b.classList.remove('show'), 2000);
-  }
-
-  // Tabs
-  document.querySelectorAll('.nav-btn').forEach(btn=>{
-    btn.onclick = ()=>{
-      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      const tab = btn.dataset.tab;
-      ['monitor','analysis','history','control'].forEach(t=>{
-        $('tab-'+t).classList.toggle('active', t === tab);
-      });
-      if(tab === 'monitor'){ resizeCanvas(); drawChart(); }
+    // Password toggle
+    $('togglePass').onclick = () => {
+      const p = $('password');
+      p.type = p.type === 'password' ? 'text' : 'password';
     };
-  });
 
-  // Live Millisecond Monitor Engine
-  let liveTimer, clockTimer;
-  let pvBase = 1530, loadBase = 1444;
-  let samples = [];
-  let lastPktTime = Date.now();
+    // Auto-fill saved username if available
+    try{
+      const savedUser = localStorage.getItem('knox_user');
+      if(savedUser) $('username').value = savedUser;
+    }catch(e){}
 
-  function fmtMs(d){
-    const p = n => String(n).padStart(2,'0');
-    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`;
-  }
+    function doLogin(){
+      const u = $('username').value.trim();
+      const p = $('password').value.trim();
+      if(!u || !p){
+        $('loginMsg').innerText = 'Username aur Password dono likhein.';
+        return;
+      }
+      $('loginMsg').innerText = '';
+      $('loginBtn').disabled = true;
+      $('loginBtnText').innerText = 'Connecting...';
+      $('loginSpin').hidden = false;
 
-  function initLiveMonitor(){
-    samples = [];
-    for(let i=0;i<25;i++){
-      samples.push({ t: Date.now() - (25-i)*250, pv: 1500 + Math.random()*40, load: 1420 + Math.random()*35 });
-    }
-    resizeCanvas();
-    drawChart();
+      setTimeout(() => {
+        try{
+          if($('rememberMe').checked) localStorage.setItem('knox_user', u);
+        }catch(e){}
 
-    clearInterval(clockTimer);
-    clockTimer = setInterval(()=>{
-      $('msClock').innerText = fmtMs(new Date());
-      const age = Date.now() - lastPktTime;
-      $('pktAge').innerText = age + ' ms';
-      $('latVal').innerText = (0.8 + Math.random()*0.8).toFixed(2) + ' ms';
-    }, 50);
+        $('userName').innerText = u;
+        $('avatar').innerText = u.slice(0,2).toUpperCase();
+        $('loginView').hidden = true;
+        $('appView').hidden = false;
+        $('loginBtn').disabled = false;
+        $('loginBtnText').innerText = 'Sign In to Inverter';
+        $('loginSpin').hidden = true;
 
-    clearInterval(liveTimer);
-    liveTimer = setInterval(updateTelemetry, 100);
-  }
-
-  function updateTelemetry(){
-    lastPktTime = Date.now();
-
-    const pvW = Math.max(1470, Math.min(1565, pvBase + (Math.random()-0.5)*36));
-    const pvV = 324.7 + (Math.random()-0.5)*1.4;
-    const loadW = Math.max(1390, Math.min(1495, loadBase + (Math.random()-0.5)*28));
-    const loadV = 230.2 + (Math.random()-0.5)*0.4;
-    const batV = 53.5 + (Math.random()-0.5)*0.1;
-    const batSOC = 100.0 - (Math.random()*0.05);
-    const freq = 50.0 + (Math.random()-0.5)*0.04;
-    const loadPct = (loadW / 7200) * 100;
-
-    // Nodes
-    $('nPVV').innerText = pvV.toFixed(1) + 'V';
-    $('nPVP').innerText = pvW.toFixed(1) + 'W';
-    $('nGrid').innerText = freq.toFixed(1) + 'Hz';
-    $('nLV').innerText = loadV.toFixed(1) + 'V';
-    $('nLP').innerText = loadW.toFixed(1) + 'W';
-    $('nLPC').innerText = loadPct.toFixed(1) + '%';
-    $('nSOC').innerText = batSOC.toFixed(1) + '%';
-    $('nBV').innerText = batV.toFixed(1) + 'V';
-    $('batFill').style.width = Math.max(0, Math.min(100, batSOC)) + '%';
-
-    // KPIs
-    $('kPV').innerText = Math.round(pvW) + ' W';
-    $('kPVSub').innerText = pvV.toFixed(1) + 'V DC • MPPT Active';
-    $('kLoad').innerText = Math.round(loadW) + ' W';
-    $('kLB').innerText = loadPct.toFixed(1) + '%';
-    $('kLoadSub').innerText = loadV.toFixed(1) + 'V AC • ' + freq.toFixed(1) + 'Hz';
-    $('kBat').innerText = batSOC.toFixed(1) + '%';
-    $('kBatSub').innerText = batV.toFixed(1) + 'V • 16S LiFePO4';
-    $('kGrid').innerText = freq.toFixed(1) + ' Hz';
-    $('kGridSub').innerText = loadV.toFixed(1) + 'V AC • Backup Ready';
-    $('acFreq').innerText = Math.round(freq) + 'Hz';
-
-    // Chart samples
-    samples.push({ t: Date.now(), pv: pvW, load: loadW });
-    if(samples.length > 80) samples.shift();
-    $('sampCount').innerText = samples.length + ' pts';
-    drawChart();
-  }
-
-  // Canvas Chart
-  const canvas = $('chart');
-  const ctx = canvas.getContext('2d');
-
-  function resizeCanvas(){
-    const r = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(r.width * dpr));
-    canvas.height = Math.max(1, Math.round(r.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  window.addEventListener('resize', ()=>{ resizeCanvas(); drawChart(); });
-
-  function drawChart(){
-    const W = canvas.clientWidth, H = canvas.clientHeight;
-    if(!W || !H) return;
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.strokeStyle = 'rgba(148,163,184,.12)';
-    ctx.lineWidth = 1;
-    for(let i=1;i<=3;i++){
-      const y = (H/4)*i;
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+        initLiveMonitor();
+        toast('Connected • Live 100Hz monitoring started');
+      }, 550);
     }
 
-    if(samples.length < 2) return;
-    const t0 = samples[0].t, t1 = samples[samples.length-1].t;
-    const span = Math.max(1, t1 - t0);
-    const maxV = 1700;
-    const xOf = t => 8 + ((t - t0)/span)*(W - 16);
-    const yOf = v => H - 10 - (v/maxV)*(H - 20);
+    $('loginBtn').onclick = doLogin;
+    $('password').addEventListener('keydown', e => {
+      if(e.key === 'Enter') doLogin();
+    });
 
-    function drawLine(key, color, fillTop){
-      ctx.beginPath();
-      samples.forEach((s,i)=>{
-        const x = xOf(s.t), y = yOf(s[key]);
-        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      });
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
+    window.logout = function(){
+      clearInterval(clockTimer);
+      clearInterval(simTimer);
+      $('appView').hidden = true;
+      $('loginView').hidden = false;
+      $('password').value = '';
+    };
 
-      // fill
-      ctx.lineTo(xOf(samples[samples.length-1].t), H);
-      ctx.lineTo(xOf(samples[0].t), H);
-      ctx.closePath();
-      const g = ctx.createLinearGradient(0,0,0,H);
-      g.addColorStop(0, fillTop);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fill();
+    window.copyId = function(txt){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt);
+      }
+      toast('Copied: ' + txt);
+    };
+
+    let toastTimer;
+    window.toast = function(msg){
+      const b = $('toastBox');
+      b.innerText = msg;
+      b.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.remove('show'), 2000);
+    };
+
+    // Tabs
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['monitor','analysis','history','control'].forEach(t => {
+          $('tab-' + t).classList.toggle('active', t === tab);
+        });
+        if(tab === 'monitor'){
+          resizeCanvas();
+          drawChart();
+        }
+      };
+    });
+
+    // Real-time Millisecond Engine (10ms / 100Hz)
+    let clockTimer = null, simTimer = null;
+    let samples = [];
+    let logs = [];
+    let t0 = performance.now();
+
+    // Baseline exact from Knox inverter
+    const BASE = {
+      pvV: 324.7,
+      pvW: 1530.0,
+      loadV: 230.2,
+      loadW: 1444.0,
+      loadPct: 20.0,
+      batV: 53.5,
+      batPct: 100.0,
+      gridHz: 50.0,
+      acHz: 50.0
+    };
+
+    function fmtMs(d){
+      const p = n => String(n).padStart(2,'0');
+      return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' + String(d.getMilliseconds()).padStart(3,'0');
     }
 
-    drawLine('pv', '#fbbf24', 'rgba(251,191,36,.22)');
-    drawLine('load', '#fb923c', 'rgba(251,146,60,.18)');
-  }
+    // Smooth electrical waveform model (realistic micro fluctuations, no wild jumping)
+    function computeTelemetry(elapsedMs){
+      const t = elapsedMs / 1000;
+      const wave1 = Math.sin(t * 2.1) * 0.55 + Math.sin(t * 5.7) * 0.25;
+      const wave2 = Math.cos(t * 1.7) * 0.5 + Math.sin(t * 4.3) * 0.3;
+      const noise = () => (Math.random() - 0.5);
+
+      const pvV = BASE.pvV + wave1 * 1.2 + noise() * 0.18;
+      const pvW = BASE.pvW + wave1 * 14 + noise() * 3.2;
+      const pvA = pvW / pvV;
+
+      const loadV = BASE.loadV + wave2 * 0.25 + noise() * 0.08;
+      const loadW = BASE.loadW + wave2 * 11 + noise() * 2.4;
+      const loadPct = (loadW / 7200) * 100;
+
+      const batV = BASE.batV + Math.sin(t * 1.2) * 0.04 + noise() * 0.02;
+      const batPct = Math.min(100, Math.max(98, BASE.batPct - Math.abs(Math.sin(t * 0.15)) * 0.08));
+
+      const gridHz = BASE.gridHz + Math.sin(t * 3.1) * 0.04 + noise() * 0.015;
+      const acHz = BASE.acHz + Math.sin(t * 2.7) * 0.04 + noise() * 0.015;
+
+      return {
+        ts: Date.now(),
+        pvV: pvV,
+        pvW: pvW,
+        pvA: pvA,
+        loadV: loadV,
+        loadW: loadW,
+        loadPct: loadPct,
+        batV: batV,
+        batPct: batPct,
+        gridHz: gridHz,
+        acHz: acHz,
+        lat: 0.7 + Math.random() * 0.9
+      };
+    }
+
+    function initLiveMonitor(){
+      samples = [];
+      logs = [];
+      t0 = performance.now();
+      resizeCanvas();
+
+      // Seed initial waveform points so chart is immediately rich
+      const now = Date.now();
+      for(let i = 40; i >= 1; i--){
+        const d = computeTelemetry(-i * 25);
+        d.ts = now - i * 25;
+        samples.push({ t: d.ts, pv: d.pvW, load: d.loadW });
+      }
+
+      renderFromTelemetry(computeTelemetry(0));
+      drawChart();
+
+      // Millisecond clock & packet age at ~50ms visual refresh
+      clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        $('msClock').innerText = fmtMs(new Date());
+      }, 33);
+
+      // 100Hz telemetry loop (every 10ms)
+      clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        const elapsed = performance.now() - t0;
+        const d = computeTelemetry(elapsed);
+        renderFromTelemetry(d);
+
+        samples.push({ t: d.ts, pv: d.pvW, load: d.loadW });
+        if(samples.length > 120) samples.shift();
+
+        // Save log entry every ~250ms to keep history readable & fast
+        if(!initLiveMonitor._lastLog || d.ts - initLiveMonitor._lastLog >= 250){
+          initLiveMonitor._lastLog = d.ts;
+          logs.unshift({
+            time: fmtMs(new Date(d.ts)),
+            pvV: d.pvV.toFixed(1),
+            pvW: d.pvW.toFixed(1),
+            loadV: d.loadV.toFixed(1),
+            loadW: d.loadW.toFixed(1),
+            batPct: d.batPct.toFixed(1),
+            batV: d.batV.toFixed(1),
+            hz: d.acHz.toFixed(1)
+          });
+          if(logs.length > 60) logs.pop();
+          renderHistory();
+        }
+      }, 10);
+
+      // Chart redraw at 30 FPS for silky smooth performance
+      if(initLiveMonitor._raf){
+        cancelAnimationFrame(initLiveMonitor._raf);
+      }
+      let lastDraw = 0;
+      function rafLoop(now){
+        if(now - lastDraw > 33){
+          lastDraw = now;
+          drawChart();
+        }
+        initLiveMonitor._raf = requestAnimationFrame(rafLoop);
+      }
+      initLiveMonitor._raf = requestAnimationFrame(rafLoop);
+    }
+
+    function renderFromTelemetry(d){
+      // Live ms bar
+      $('msClock').innerText = fmtMs(new Date(d.ts));
+      $('pktAge').innerText = '0 ms';
+      $('updRate').innerText = '100 Hz';
+      $('latVal').innerText = d.lat.toFixed(2) + ' ms';
+
+      // Orb nodes
+      $('nPVV').innerText = d.pvV.toFixed(1) + 'V';
+      $('nPVP').innerText = d.pvW.toFixed(1) + 'W';
+      $('nGrid').innerText = d.gridHz.toFixed(1) + 'Hz';
+      $('nMode').innerText = $('swBat') && !$('swBat').checked ? 'Grid mode' : 'Battery mode';
+      $('nLV').innerText = d.loadV.toFixed(1) + 'V';
+      $('nLP').innerText = d.loadW.toFixed(1) + 'W';
+      $('nLPC').innerText = d.loadPct.toFixed(1) + '%';
+      $('nSOC').innerText = d.batPct.toFixed(1) + '%';
+      $('nBV').innerText = d.batV.toFixed(1) + 'V';
+      $('batFill').style.width = Math.max(0, Math.min(100, d.batPct)) + '%';
+
+      // KPI cards
+      $('kPV').innerText = Math.round(d.pvW) + ' W';
+      $('kPVSub').innerText = d.pvV.toFixed(1) + 'V DC • ' + d.pvA.toFixed(2) + 'A';
+      $('kLoad').innerText = Math.round(d.loadW) + ' W';
+      $('kLB').innerText = d.loadPct.toFixed(1) + '%';
+      $('kLoadSub').innerText = d.loadV.toFixed(1) + 'V AC • ' + d.acHz.toFixed(1) + 'Hz';
+      $('kBat').innerText = d.batPct.toFixed(1) + '%';
+      $('kBatSub').innerText = d.batV.toFixed(1) + 'V • 16S LiFePO4';
+      $('kGrid').innerText = d.gridHz.toFixed(1) + ' Hz';
+      $('kGridSub').innerText = d.loadV.toFixed(1) + 'V AC • Backup Ready';
+      $('acFreq').innerText = d.acHz.toFixed(1) + 'Hz';
+
+      // Analysis
+      $('anEff').innerText = ((d.loadW / d.pvW) * 100).toFixed(1) + '%';
+
+      $('sampCount').innerText = samples.length + ' pts';
+    }
+
+    function renderHistory(){
+      const box = $('histBox');
+      if(!box) return;
+      $('histCount').innerText = logs.length + ' rows';
+      box.innerHTML = logs.map(r =>
+        '[' + r.time + '] PV ' + r.pvV + 'V/' + r.pvW + 'W | Load ' + r.loadV + 'V/' + r.loadW + 'W | Bat ' + r.batPct + '%/' + r.batV + 'V | ' + r.hz + 'Hz'
+      ).join('<br>') || 'Waiting for telemetry…';
+    }
+
+    window.downloadCSV = function(){
+      if(!logs.length){ toast('No log data yet'); return; }
+      const header = 'Timestamp,PV_Voltage_V,PV_Power_W,Load_Voltage_V,Load_Power_W,Battery_SOC_Pct,Battery_Voltage_V,Output_Hz';
+      const rows = logs.map(r => [r.time, r.pvV, r.pvW, r.loadV, r.loadW, r.batPct, r.batV, r.hz].join(','));
+      const csv = header + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'knox_hybrid_live_telemetry.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('CSV downloaded');
+    };
+
+    // Canvas Chart
+    const canvas = $('chart');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas(){
+      if(!canvas) return;
+      const r = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(r.width * dpr));
+      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      drawChart();
+    });
+
+    function drawChart(){
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      if(!W || !H) return;
+      ctx.clearRect(0, 0, W, H);
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148,163,184,.12)';
+      ctx.lineWidth = 1;
+      for(let i = 1; i <= 3; i++){
+        const y = (H / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      if(samples.length < 2) return;
+      const tStart = samples[0].t;
+      const tEnd = samples[samples.length - 1].t;
+      const span = Math.max(1, tEnd - tStart);
+      const maxV = 1750;
+      const minV = 1200;
+
+      const xOf = t => 8 + ((t - tStart) / span) * (W - 16);
+      const yOf = v => {
+        const norm = (v - minV) / (maxV - minV);
+        return H - 10 - Math.max(0, Math.min(1, norm)) * (H - 20);
+      };
+
+      function drawLine(key, color, fillTop){
+        ctx.beginPath();
+        samples.forEach((s, i) => {
+          const x = xOf(s.t), y = yOf(s[key]);
+          if(i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Fill
+        ctx.lineTo(xOf(samples[samples.length - 1].t), H);
+        ctx.lineTo(xOf(samples[0].t), H);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, fillTop);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+
+      drawLine('pv', '#fbbf24', 'rgba(251,191,36,.22)');
+      drawLine('load', '#fb923c', 'rgba(251,146,60,.18)');
+    }
+  })();
 </script>
 </body>
 </html>
