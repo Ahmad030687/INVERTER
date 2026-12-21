@@ -118,12 +118,12 @@ def main():
     soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
     print(f"Device SN: {dev['sn']} | Battery SOC: {soc}% | Reported Mode: {current_mode}")
 
-    # 1. Night Shift (02:00 AM - 02:29 AM PKT): Force SUB (WAPDA) regardless of battery %
-    if now_pkt.hour == 2 and now_pkt.minute < 30:
-        print("02:00 AM window active -> Switching inverter to SUB (WAPDA) mode...")
+    # 1. Night Shift (Full 02:00 AM - 02:59 AM PKT hour): Force SUB regardless of battery %
+    if now_pkt.hour == 2:
+        print("02:00 AM hour active -> Switching inverter to SUB (WAPDA) mode...")
         set_inverter_mode(token, secret, dev, "SUB")
 
-    # 2. Morning Auto-Restore (06:30 AM - 12:30 PM PKT): Switch to SBU as soon as battery >= 42%
+    # 2. Morning Auto-Restore (06:30 AM - 12:59 PM PKT): Switch to SBU as soon as battery >= 42%
     elif (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
         if soc is not None and soc >= 42.0:
             if current_mode == "SBU":
@@ -135,7 +135,7 @@ def main():
             print(f"Battery is {soc}% (< 42%). Waiting in SUB mode until 42%...")
 
     else:
-        print("Hold window (02:30 AM - 06:29 AM or afternoon). Keeping current mode.")
+        print("Hold window. Keeping current mode.")
 
 
 if __name__ == "__main__":
