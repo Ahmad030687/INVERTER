@@ -164,22 +164,24 @@ def main():
         raise RuntimeError("Missing KNOX_USER or KNOX_PASS environment secrets.")
 
     now_pkt = datetime.now(PKT)
+    hr, minute = now_pkt.hour, now_pkt.minute
     log(f"=== KNOX AUTO SCHEDULER | PKT: {now_pkt.strftime('%Y-%m-%d %H:%M:%S')} ===")
 
     token, secret = login(user, password)
     dev = get_device(token, secret)
 
-    # 1. Night Shift (11:00 PM - 11:59 PM PKT): Force SUB (WAPDA)
-    if now_pkt.hour == 23:
-        log("11:00 PM window -> Enforcing SUB (WAPDA)...")
+    # 1. Night WAPDA Window (11:30 PM to 07:29 AM PKT): Enforce SUB
+    is_night_wapda = (hr == 23 and minute >= 30) or (0 <= hr <= 6) or (hr == 7 and minute < 30)
+    if is_night_wapda:
+        log("Night Window (11:30 PM - 07:29 AM) -> Enforcing SUB (WAPDA)...")
         set_inverter_mode(token, secret, dev, KEY_SUB, "SUB")
         return
 
     soc, current_mode = get_live_status(token, secret, dev)
     log(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
 
-    # 2. Morning Window (07:30 AM - 12:59 PM PKT): Force SUB (<42% Solar+WAPDA), SBU (>=42%)
-    if (now_pkt.hour == 7 and now_pkt.minute >= 30) or (8 <= now_pkt.hour <= 12):
+    # 2. Morning Window (07:30 AM - 01:59 PM PKT): Force SUB (<42% Solar+WAPDA), SBU (>=42%)
+    if (hr == 7 and minute >= 30) or (8 <= hr <= 13):
         if soc is None:
             log("[WARN] SOC unreadable. Holding safely.")
         elif soc < 42.0:
@@ -195,8 +197,9 @@ def main():
                 log(f"Battery {soc}% (>= 42%) -> Enforcing SBU (Solar + Battery)...")
                 set_inverter_mode(token, secret, dev, KEY_SBU, "SBU")
     else:
-        log("Hold window (11:00 PM - 07:29 AM stays SUB | 01:00 PM - 10:59 PM stays SBU).")
+        log("Afternoon/Evening Hold Window. Keeping current mode.")
 
 
 if __name__ == "__main__":
     main()
+
