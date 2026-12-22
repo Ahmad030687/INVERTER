@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>KNOX HYBRID • Smart-Glass Energy Wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #020306;
+    --glass-bg: linear-gradient(155deg, rgba(19, 25, 39, 0.76) 0%, rgba(7, 10, 17, 0.92) 100%);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-shine: rgba(255, 255, 255, 0.18);
+    --gold: #f7c844;
+    --gold-glow: rgba(247, 200, 68, 0.45);
+    --emerald: #00eba0;
+    --emerald-glow: rgba(0, 235, 160, 0.45);
+    --cyan: #00e5ff;
+    --cyan-glow: rgba(0, 229, 255, 0.45);
+    --rose: #ff2e7e;
+    --rose-glow: rgba(255, 46, 126, 0.45);
+    --text-main: #f8fafc;
+    --text-sub: #8b9bb4;
+    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding: 12px;
+    position: relative;
+  }
+
+  .ambient-mesh {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 10% 8%, rgba(247, 200, 68, 0.11) 0%, transparent 38%),
+      radial-gradient(circle at 90% 12%, rgba(0, 229, 255, 0.1) 0%, transparent 40%),
+      radial-gradient(circle at 50% 92%, rgba(0, 235, 160, 0.09) 0%, transparent 45%);
+  }
+
+  .ambient-mesh::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(ellipse at center, black 50%, transparent 95%);
+  }
+
+  .cockpit {
+    position: relative;
+    z-index: 1;
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sg-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(26px) saturate(140%);
+    -webkit-backdrop-filter: blur(26px) saturate(140%);
+    border: 1px solid var(--glass-border);
+    border-top-color: var(--glass-shine);
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.09);
+  }
+
+  /* ================= 1. PANEL HEADER ================= */
+  .panel-header {
+    display: grid;
+    grid-template-columns: 1.2fr auto 1.2fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    border-color: rgba(247, 200, 68, 0.28);
+  }
+
+  @media (max-width: 960px) {
+    .panel-header { grid-template-columns: 1fr; text-align: center; }
+  }
+
+  .brand-side {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  @media (max-width: 960px) { .brand-side { justify-content: center; } }
+
+  .crest {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f7c844 0%, #ff8800 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 26px var(--gold-glow), inset 0 2px 5px rgba(255, 255, 255, 0.6);
+    flex-shrink: 0;
+  }
+
+  .crest svg { width: 24px; height: 24px; fill: #050608; }
+
+  .brand-name h1 {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    background: linear-gradient(90deg, #ffffff 15%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-ids {
+    display: flex;
+    gap: 6px;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-sub);
+    flex-wrap: wrap;
+  }
+
+  .id-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #cbd5e1;
+  }
+
+  .wall-clock-center {
+    background: rgba(0, 0, 0, 0.52);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    border-radius: 16px;
+    padding: 7px 20px;
+    text-align: center;
+    box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.07);
+  }
+
+  .clock-time {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+    line-height: 1.1;
+  }
+
+  .clock-time .sec { color: var(--cyan); }
+  .clock-time .ms { font-size: 13px; color: var(--gold); }
+
+  .clock-date {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 960px) { .header-actions { justify-content: center; } }
+
+  .conn-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(0, 235, 160, 0.12);
+    border: 1px solid rgba(0, 235, 160, 0.35);
+    color: var(--emerald);
+  }
+
+  .conn-chip.warn {
+    background: rgba(247, 200, 68, 0.12);
+    border-color: rgba(247, 200, 68, 0.38);
+    color: var(--gold);
+  }
+
+  .conn-chip.err {
+    background: rgba(255, 46, 126, 0.14);
+    border-color: rgba(255, 46, 126, 0.4);
+    color: var(--rose);
+  }
+
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    animation: blink 0.9s infinite alternate;
+  }
+
+  @keyframes blink {
+    from { opacity: 0.35; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1.25); }
+  }
+
+  .glass-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border-radius: 11px;
+    padding: 7px 11px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .glass-btn:hover {
+    background: rgba(247, 200, 68, 0.18);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ================= 2. COMPACT CIRCULAR NEEDLE + DIGITAL AMPERE GAUGES ================= */
+  .dial-cluster-card {
+    padding: 14px 18px;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .dial-cluster-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .dial-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 820px) { .dial-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .dial-pod {
+    background: radial-gradient(circle at 50% 42%, rgba(16, 22, 34, 0.92) 0%, rgba(5, 7, 12, 0.98) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-top-color: color-mix(in srgb, var(--c) 45%, transparent);
+    border-radius: 18px;
+    padding: 10px 8px 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+  }
+
+  .dial-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--c);
+    margin-bottom: 4px;
+  }
+
+  .dial-svg-wrap {
+    width: 122px;
+    height: 112px;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .dial-svg-wrap svg {
+    width: 122px;
+    height: 112px;
+    overflow: visible;
+  }
+
+  .needle-group {
+    transform-origin: 65px 65px;
+    transform: rotate(-120deg);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dial-digi-box {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid color-mix(in srgb, var(--c) 42%, rgba(255,255,255,0.1));
+    border-radius: 7px;
+    padding: 2px 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--c) 28%, transparent);
+  }
+
+  .dial-digi-box small {
+    font-size: 9.5px;
+    color: var(--c);
+    margin-left: 2px;
+  }
+
+  .dial-meta {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text-sub);
+    margin-top: 4px;
+    line-height: 1.3;
+  }
+
+  .dial-meta b {
+    color: #e2e8f0;
+  }
+
+  /* ================= 3. POWER CONTRIBUTION MIX BAR ================= */
+  .mix-bar-card {
+    padding: 11px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .mix-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+  }
+
+  .mix-labels {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .mix-lbl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  .mix-lbl span.swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+  }
+
+  .stacked-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+
+  .seg-solar {
+    background: linear-gradient(90deg, #f7c844, #ff9900);
+    box-shadow: 0 0 12px var(--gold-glow);
+    transition: width 0.35s ease;
+  }
+
+  .seg-batt {
+    background: linear-gradient(90deg, #00eba0, #00b87a);
+    box-shadow: 0 0 12px var(--emerald-glow);
+    transition: width 0.35s ease;
+  }
+
+  .seg-grid {
+    background: linear-gradient(90deg, #ff2e7e, #d9005b);
+    box-shadow: 0 0 12px var(--rose-glow);
+    transition: width 0.35s ease;
+  }
+
+  /* ================= 4. HERO GRID ================= */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .reactor-card {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .sec-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sec-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .sec-tag::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+
+  .turbo-select {
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--gold);
+    border: 1px solid rgba(247, 200, 68, 0.35);
+    border-radius: 9px;
+    padding: 4px 9px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .reactor-stage {
+    width: 100%;
+    height: 350px;
+    display: grid;
+    place-items: center;
+  }
+
+  svg#reactorSvg {
+    width: 100%;
+    height: 100%;
+    max-width: 600px;
+    overflow: visible;
+  }
+
+  .orbit-cw { transform-origin: 300px 182px; animation: spinOrbit 16s linear infinite; }
+  .orbit-ccw { transform-origin: 300px 182px; animation: spinOrbit 10s linear infinite reverse; }
+  @keyframes spinOrbit { to { transform: rotate(360deg); } }
+
+  /* Command Dock */
+  .dock-card {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .mode-hero-box {
+    background: linear-gradient(135deg, rgba(0, 235, 160, 0.14) 0%, rgba(0, 229, 255, 0.06) 100%);
+    border: 1px solid rgba(0, 235, 160, 0.35);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+  }
+
+  .mode-hero-box.is-sub {
+    background: linear-gradient(135deg, rgba(247, 200, 68, 0.18) 0%, rgba(255, 46, 126, 0.08) 100%);
+    border-color: rgba(247, 200, 68, 0.45);
+  }
+
+  .mode-hero-box .sub {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+  }
+
+  .mode-hero-box .title {
+    font-family: var(--font-mono);
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--emerald);
+    text-shadow: 0 0 22px var(--emerald-glow);
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+
+  .mode-hero-box.is-sub .title {
+    color: var(--gold);
+    text-shadow: 0 0 22px var(--gold-glow);
+  }
+
+  .mode-hero-box .info {
+    text-align: right;
+    max-width: 185px;
+  }
+
+  .mode-hero-box .info b {
+    display: block;
+    font-size: 12px;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  .mode-hero-box .info span {
+    font-size: 10.5px;
+    color: var(--text-sub);
+    line-height: 1.35;
+    display: block;
+  }
+
+  .mode-switch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.48);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 10px 8px;
+    color: var(--text-sub);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.25s ease;
+  }
+
+  .mode-btn strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  .mode-btn span { font-size: 10px; }
+
+  .mode-btn.active-sbu {
+    background: linear-gradient(180deg, rgba(0, 235, 160, 0.2), rgba(0, 235, 160, 0.07));
+    border-color: rgba(0, 235, 160, 0.55);
+    color: var(--emerald);
+    box-shadow: 0 6px 20px rgba(0, 235, 160, 0.2);
+  }
+
+  .mode-btn.active-sub {
+    background: linear-gradient(180deg, rgba(247, 200, 68, 0.22), rgba(247, 200, 68, 0.08));
+    border-color: rgba(247, 200, 68, 0.6);
+    color: var(--gold);
+    box-shadow: 0 6px 20px rgba(247, 200, 68, 0.22);
+  }
+
+  .intel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .intel-box {
+    background: rgba(0, 0, 0, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 13px;
+    padding: 10px 12px;
+  }
+
+  .intel-box .k {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+
+  .intel-box .v {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    margin-top: 3px;
+  }
+
+  .diag-rows {
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 13px;
+    padding: 9px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .diag-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .diag-row span:first-child { color: var(--text-sub); }
+  .diag-row span:last-child { font-family: var(--font-mono); font-weight: 700; }
+
+  /* ================= 5. KPI TILES ================= */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 1080px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .kpi-row { grid-template-columns: 1fr; } }
+
+  .kpi-tile {
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .kpi-tile::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 18px; right: 18px;
+    height: 2.5px;
+    background: var(--accent);
+    box-shadow: 0 0 16px var(--accent);
+    border-radius: 2px;
+  }
+
+  .kpi-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .kpi-name {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+  }
+
+  .kpi-tag {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--accent);
+  }
+
+  .kpi-mid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kpi-big {
+    font-family: var(--font-mono);
+    font-size: 31px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .kpi-big small {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-left: 3px;
+  }
+
+  .kpi-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-sub);
+    margin-top: 5px;
+  }
+
+  .arc-gauge {
+    width: 56px;
+    height: 56px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .arc-gauge svg { width: 56px; height: 56px; transform: rotate(-90deg); }
+  .arc-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 5.5; }
+  .arc-val {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 5.5;
+    stroke-linecap: round;
+    stroke-dasharray: 157.08;
+    stroke-dashoffset: 157.08;
+    filter: drop-shadow(0 0 7px var(--accent));
+    transition: stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .arc-txt {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .kpi-foot {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-sub);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 9px;
+  }
+
+  .kpi-foot b { color: #fff; }
+
+  /* ================= 6. OSCILLOSCOPE + INSPECTOR ================= */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 980px) { .bottom-row { grid-template-columns: 1fr; } }
+
+  .scope-card, .inspector-card { padding: 16px 18px; }
+
+  .legend-pills {
+    display: flex;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    flex-wrap: wrap;
+  }
+
+  .lp { display: flex; align-items: center; gap: 6px; color: #cbd5e1; }
+  .lp i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .scope-canvas-wrap {
+    width: 100%;
+    height: 200px;
+    margin-top: 10px;
+  }
+
+  canvas#powerScope { width: 100%; height: 100%; display: block; }
+
+  .param-table {
+    margin-top: 10px;
+    height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-right: 4px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  .param-table::-webkit-scrollbar { width: 4px; }
+  .param-table::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
+
+  .param-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 6px 10px;
+    border-radius: 8px;
+    border-left: 2px solid var(--cyan);
+    gap: 10px;
+  }
+
+  .param-row span:first-child { color: var(--text-sub); }
+  .param-row span:last-child { color: #fff; font-weight: 700; text-align: right; }
+
+  /* ================= MODAL & TOAST ================= */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 3, 6, 0.9);
+    backdrop-filter: blur(16px);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .modal-bg.open { display: grid; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    border-color: rgba(247, 200, 68, 0.42);
+  }
+
+  .modal-card h2 {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .modal-card p {
+    font-size: 12px;
+    color: var(--text-sub);
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+
+  .form-row { margin-bottom: 13px; }
+  .form-row label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+    margin-bottom: 5px;
+  }
+
+  .form-row input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 11px;
+    padding: 11px 13px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .form-row input:focus { border-color: var(--gold); }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .btn-gold {
+    flex: 1;
+    background: linear-gradient(135deg, #f7c844 0%, #ff9500 100%);
+    color: #050608;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 15px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(247, 200, 68, 0.35);
+  }
+
+  .btn-dim {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 11px;
+    padding: 11px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(10, 14, 24, 0.96);
+    border: 1px solid var(--gold);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 13px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.85);
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 1200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="ambient-mesh"></div>
+
+<div class="cockpit">
+  <!-- 1. SMART GLASS PANEL HEADER -->
+  <header class="sg-card panel-header">
+    <div class="brand-side">
+      <div class="crest">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4.09 12.97H11L10 22L19.91 11.03H13L13 2Z"/></svg>
+      </div>
+      <div class="brand-name">
+        <h1>KNOX HYBRID • SMART WALL</h1>
+        <div class="brand-ids">
+          <span class="id-pill" id="snLabel">SN: 96142506505046</span>
+          <span class="id-pill" id="pnLabel">PN: E50000252760290513</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wall-clock-center">
+      <div class="clock-time" id="wallClock">00:00:<span class="sec">00</span>.<span class="ms">000</span></div>
+      <div class="clock-date" id="wallDate">TUESDAY • 22 DEC 2026 • PKT</div>
+    </div>
+
+    <div class="header-actions">
+      <div class="conn-chip warn" id="connChip">
+        <span class="dot-live"></span>
+        <span id="connLabel">SYNCING...</span>
+      </div>
+      <button class="glass-btn" onclick="toggleFullscreen()" title="Smart Wall Fullscreen">⛶</button>
+      <button class="glass-btn" onclick="openAccountModal()">⚙ Login</button>
+    </div>
+  </header>
+
+  <!-- 2. COMPACT CIRCULAR NEEDLE + DIGITAL AMPERE GAUGES -->
+  <section class="sg-card dial-cluster-card">
+    <div class="dial-cluster-head">
+      <span class="sec-tag">Precision Ampere Gauges (Analog Needle + Digital)</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-sub);" id="dialStatusNote">LIVE TELEMETRY</span>
+    </div>
+
+    <div class="dial-grid">
+      <!-- DIAL 1: WAPDA AMPS (0 - 25A) -->
+      <div class="dial-pod" style="--c: #ff2e7e;">
+        <div class="dial-label">⚡ WAPDA AC</div>
+        <div class="dial-svg-wrap">
+          <svg viewBox="0 0 130 120" id="svgDialGrid">
+            <defs>
+              <filter id="glowRose" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g class="ticks"></g>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="rgba(255,46,126,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/>
+            <g class="needle-group" id="needleGrid">
+              <polygon points="65,17 62.6,65 67.4,65" fill="#ff2e7e" filter="url(#glowRose)"/>
+              <circle cx="65" cy="65" r="6" fill="#131927" stroke="#ff2e7e" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="dial-digi-box"><span id="ampGridVal">0.00</span><small>A</small></div>
+        </div>
+        <div class="dial-meta"><b id="ampGridWBig">0W</b> • <span id="ampGridSub">0V AC</span></div>
+      </div>
+
+      <!-- DIAL 2: SOLAR PV AMPS (0 - 20A) -->
+      <div class="dial-pod" style="--c: #f7c844;">
+        <div class="dial-label">☀️ SOLAR PV DC</div>
+        <div class="dial-svg-wrap">
+          <svg viewBox="0 0 130 120" id="svgDialPv">
+            <defs>
+              <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g class="ticks"></g>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="rgba(247,200,68,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/>
+            <g class="needle-group" id="needlePv">
+              <polygon points="65,17 62.6,65 67.4,65" fill="#f7c844" filter="url(#glowGold)"/>
+              <circle cx="65" cy="65" r="6" fill="#131927" stroke="#f7c844" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="dial-digi-box"><span id="ampPvVal">0.00</span><small>A</small></div>
+        </div>
+        <div class="dial-meta"><b id="ampPvWBig">0W</b> • <span id="ampPvSub">0V DC</span></div>
+      </div>
+
+      <!-- DIAL 3: BATTERY AMPS (0 - 60A) -->
+      <div class="dial-pod" style="--c: #00eba0;">
+        <div class="dial-label">🔋 BATTERY DC</div>
+        <div class="dial-svg-wrap">
+          <svg viewBox="0 0 130 120" id="svgDialBatt">
+            <defs>
+              <filter id="glowGreen" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g class="ticks"></g>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="rgba(0,235,160,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/>
+            <g class="needle-group" id="needleBatt">
+              <polygon points="65,17 62.6,65 67.4,65" fill="#00eba0" filter="url(#glowGreen)"/>
+              <circle cx="65" cy="65" r="6" fill="#131927" stroke="#00eba0" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="dial-digi-box"><span id="ampBattVal">0.0</span><small>A</small></div>
+        </div>
+        <div class="dial-meta"><b id="ampBattDir">IDLE</b> • <span id="ampBattSub">52V</span></div>
+      </div>
+
+      <!-- DIAL 4: HOME LOAD AMPS (0 - 25A) -->
+      <div class="dial-pod" style="--c: #00e5ff;">
+        <div class="dial-label">🏠 HOME LOAD AC</div>
+        <div class="dial-svg-wrap">
+          <svg viewBox="0 0 130 120" id="svgDialLoad">
+            <defs>
+              <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g class="ticks"></g>
+            <circle cx="65" cy="65" r="52" fill="none" stroke="rgba(0,229,255,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/>
+            <g class="needle-group" id="needleLoad">
+              <polygon points="65,17 62.6,65 67.4,65" fill="#00e5ff" filter="url(#glowCyan)"/>
+              <circle cx="65" cy="65" r="6" fill="#131927" stroke="#00e5ff" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="dial-digi-box"><span id="ampLoadVal">0.00</span><small>A</small></div>
+        </div>
+        <div class="dial-meta"><b id="ampLoadWBig">0W</b> • <span id="ampLoadSub">230V AC</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. LIVE LOAD CONTRIBUTION MIX BAR -->
+  <section class="sg-card mix-bar-card">
+    <div class="mix-header">
+      <span style="color:var(--text-sub);font-weight:700;letter-spacing:1px;">LIVE LOAD POWER SOURCE SPLIT</span>
+      <div class="mix-labels">
+        <span class="mix-lbl" style="color:var(--gold);"><span class="swatch" style="background:var(--gold);"></span>SOLAR: <b id="mixSolarPct">0%</b></span>
+        <span class="mix-lbl" style="color:var(--emerald);"><span class="swatch" style="background:var(--emerald);"></span>BATTERY: <b id="mixBattPct">0%</b></span>
+        <span class="mix-lbl" style="color:var(--rose);"><span class="swatch" style="background:var(--rose);"></span>WAPDA: <b id="mixGridPct">0%</b></span>
+      </div>
+    </div>
+    <div class="stacked-track">
+      <div class="seg-solar" id="barMixSolar" style="width: 0%;"></div>
+      <div class="seg-batt" id="barMixBatt" style="width: 100%;"></div>
+      <div class="seg-grid" id="barMixGrid" style="width: 0%;"></div>
+    </div>
+  </section>
+
+  <!-- 4. MAIN HERO: PLASMA REACTOR + COMMAND DOCK -->
+  <section class="hero-grid">
+    <div class="sg-card reactor-card">
+      <div class="sec-top">
+        <span class="sec-tag">Real-Time Energy Matrix</span>
+        <select class="turbo-select" id="pollRateSelect">
+          <option value="1500" selected>CLOUD POLL: 1.5s (TURBO)</option>
+          <option value="3000">CLOUD POLL: 3.0s (FAST)</option>
+          <option value="6000">CLOUD POLL: 6.0s (NORMAL)</option>
+        </select>
+      </div>
+
+      <div class="reactor-stage">
+        <svg id="reactorSvg" viewBox="0 0 600 364">
+          <defs>
+            <filter id="fGold" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="fCyan" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="fGreen" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="fRose" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+
+            <path id="pSolar" d="M 300 84 L 300 126" />
+            <path id="pGrid" d="M 148 182 L 240 182" />
+            <path id="pLoad" d="M 360 182 L 452 182" />
+            <path id="pBatt" d="M 300 238 L 300 280" />
+          </defs>
+
+          <use href="#pSolar" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-linecap="round"/>
+          <use href="#pGrid" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-linecap="round"/>
+          <use href="#pLoad" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-linecap="round"/>
+          <use href="#pBatt" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-linecap="round"/>
+
+          <use id="cSolar" href="#pSolar" stroke="#f7c844" stroke-width="3.2" stroke-linecap="round" filter="url(#fGold)"/>
+          <use id="cGrid" href="#pGrid" stroke="#ff2e7e" stroke-width="3.2" stroke-linecap="round" filter="url(#fRose)"/>
+          <use id="cLoad" href="#pLoad" stroke="#00e5ff" stroke-width="3.2" stroke-linecap="round" filter="url(#fCyan)"/>
+          <use id="cBatt" href="#pBatt" stroke="#00eba0" stroke-width="3.2" stroke-linecap="round" filter="url(#fGreen)"/>
+
+          <g id="dotSolar">
+            <circle r="4.8" fill="#fff" filter="url(#fGold)">
+              <animateMotion dur="0.95s" repeatCount="indefinite"><mpath href="#pSolar"/></animateMotion>
+            </circle>
+          </g>
+          <g id="dotGrid">
+            <circle r="4.8" fill="#fff" filter="url(#fRose)">
+              <animateMotion dur="1.05s" repeatCount="indefinite"><mpath href="#pGrid"/></animateMotion>
+            </circle>
+          </g>
+          <g id="dotLoad">
+            <circle r="4.8" fill="#fff" filter="url(#fCyan)">
+              <animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#pLoad"/></animateMotion>
+            </circle>
+          </g>
+          <g id="dotBatt">
+            <circle r="4.8" fill="#fff" filter="url(#fGreen)">
+              <animateMotion id="animBattDir" dur="1.05s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+                <mpath href="#pBatt"/>
+              </animateMotion>
+            </circle>
+          </g>
+
+          <!-- SOLAR NODE -->
+          <g transform="translate(218, 6)">
+            <rect width="164" height="76" rx="18" fill="rgba(11,15,24,0.94)" stroke="rgba(247,200,68,0.6)" stroke-width="1.6"/>
+            <circle cx="30" cy="38" r="9.5" fill="rgba(247,200,68,0.2)" stroke="#f7c844" stroke-width="1.8"/>
+            <path d="M30 22v3M30 51v3M14 38h3M43 38h3M19 27l2.2 2.2M38.8 46.8l2.2 2.2M41 27l-2.2 2.2M21.2 46.8l-2.2 2.2" stroke="#f7c844" stroke-width="1.6" stroke-linecap="round"/>
+            <text x="54" y="23" font-size="10" font-weight="800" fill="#8b9bb4" letter-spacing="1.1">SOLAR PV</text>
+            <text id="sPvW" x="54" y="45" font-family="JetBrains Mono, monospace" font-size="18" font-weight="800" fill="#ffffff">0 W</text>
+            <text id="sPvV" x="54" y="62" font-family="JetBrains Mono, monospace" font-size="10" fill="#f7c844">0.0V • 0.00A</text>
+          </g>
+
+          <!-- WAPDA NODE -->
+          <g transform="translate(4, 144)">
+            <rect width="144" height="76" rx="18" fill="rgba(11,15,24,0.94)" stroke="rgba(255,46,126,0.55)" stroke-width="1.6"/>
+            <path d="M26 22l-6 30M26 22l6 30M18 33h16M16 42h20" stroke="#ff2e7e" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+            <text x="48" y="23" font-size="10" font-weight="800" fill="#8b9bb4" letter-spacing="1.1">WAPDA</text>
+            <text id="sGridW" x="48" y="45" font-family="JetBrains Mono, monospace" font-size="17" font-weight="800" fill="#ffffff">0 W</text>
+            <text id="sGridSub" x="48" y="62" font-family="JetBrains Mono, monospace" font-size="10" fill="#ff2e7e">0V • 0.00A</text>
+          </g>
+
+          <!-- CENTRAL INVERTER CORE -->
+          <g>
+            <circle cx="300" cy="182" r="56" fill="rgba(9,12,20,0.96)" stroke="rgba(255,255,255,0.16)" stroke-width="1.6"/>
+            <circle class="orbit-cw" cx="300" cy="182" r="49" fill="none" stroke="rgba(247,200,68,0.5)" stroke-width="1.6" stroke-dasharray="12 8"/>
+            <circle class="orbit-ccw" cx="300" cy="182" r="41" fill="none" stroke="rgba(0,229,255,0.4)" stroke-width="1.3" stroke-dasharray="5 6"/>
+            <text x="300" y="166" text-anchor="middle" font-size="9" font-weight="800" fill="#8b9bb4" letter-spacing="1.5">KNOX CORE</text>
+            <text id="sCoreMode" x="300" y="187" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="800" fill="#00eba0">BATTERY</text>
+            <text id="sCoreAge" x="300" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#f7c844">PKT: --s</text>
+          </g>
+
+          <!-- HOME LOAD NODE -->
+          <g transform="translate(452, 144)">
+            <rect width="144" height="76" rx="18" fill="rgba(11,15,24,0.94)" stroke="rgba(0,229,255,0.55)" stroke-width="1.6"/>
+            <path d="M16 37l10-10 10 10M19 35v15h14V35" stroke="#00e5ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <text x="48" y="23" font-size="10" font-weight="800" fill="#8b9bb4" letter-spacing="1.1">HOME LOAD</text>
+            <text id="sLoadW" x="48" y="45" font-family="JetBrains Mono, monospace" font-size="17" font-weight="800" fill="#ffffff">0 W</text>
+            <text id="sLoadPct" x="48" y="62" font-family="JetBrains Mono, monospace" font-size="10" fill="#00e5ff">0.00A • 0%</text>
+          </g>
+
+          <!-- BATTERY NODE -->
+          <g transform="translate(218, 282)">
+            <rect width="164" height="76" rx="18" fill="rgba(11,15,24,0.94)" stroke="rgba(0,235,160,0.6)" stroke-width="1.6"/>
+            <rect x="19" y="24" width="18" height="31" rx="4" fill="none" stroke="#00eba0" stroke-width="1.8"/>
+            <rect x="24" y="20" width="8" height="3" rx="1" fill="#00eba0"/>
+            <rect id="sBattFill" x="22" y="29" width="12" height="23" rx="2" fill="#00eba0"/>
+            <text x="50" y="23" font-size="10" font-weight="800" fill="#8b9bb4" letter-spacing="1.1">BATTERY</text>
+            <text id="sBattSoc" x="50" y="45" font-family="JetBrains Mono, monospace" font-size="18" font-weight="800" fill="#ffffff">0.0%</text>
+            <text id="sBattFlow" x="50" y="62" font-family="JetBrains Mono, monospace" font-size="10" fill="#00eba0">0.0V • 0.0A</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Command Dock -->
+    <div class="sg-card dock-card">
+      <div>
+        <div class="sec-top" style="margin-bottom:8px;">
+          <span class="sec-tag">Priority & Backup Intel</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--emerald);font-weight:700;" id="syncBadgeText">● AUTO-SYNC LIVE</span>
+        </div>
+
+        <div class="mode-hero-box" id="modeHeroBox">
+          <div>
+            <div class="sub">Active Output Priority</div>
+            <div class="title" id="dockModeTitle">SBU</div>
+          </div>
+          <div class="info">
+            <b id="dockModeName">Solar + Battery First</b>
+            <span id="dockModeSub">WAPDA isolated until battery drops to 42%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-switch-grid">
+        <button class="mode-btn active-sbu" id="btnSbu" onclick="commandMode('SBU')">
+          <strong>SBU MODE</strong>
+          <span>Zero-Grid Solar/Batt</span>
+        </button>
+        <button class="mode-btn" id="btnSub" onclick="commandMode('SUB')">
+          <strong>SUB MODE</strong>
+          <span>Solar + WAPDA Blend</span>
+        </button>
+      </div>
+
+      <div class="intel-grid">
+        <div class="intel-box">
+          <div class="k">Est. Battery Backup</div>
+          <div class="v" id="estBackupVal" style="color:var(--emerald);">--h --m</div>
+        </div>
+        <div class="intel-box">
+          <div class="k">Session Solar/Batt</div>
+          <div class="v" id="sessionKwhVal" style="color:var(--gold);">0.000 kWh</div>
+        </div>
+      </div>
+
+      <div class="diag-rows">
+        <div class="diag-row">
+          <span>Datalogger Packet Age</span>
+          <span id="packetAgeVal" style="color:var(--cyan);">Live</span>
+        </div>
+        <div class="diag-row">
+          <span>Cloud API Ping</span>
+          <span id="apiPingVal" style="color:var(--gold);">-- ms</span>
+        </div>
+        <div class="diag-row">
+          <span>Night Auto-Schedule</span>
+          <span style="color:#cbd5e1;">02:00 SUB → ≥42% SBU</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FOUR RADIAL TELEMETRY TILES -->
+  <section class="kpi-row">
+    <div class="sg-card kpi-tile" style="--accent: #f7c844;">
+      <div class="kpi-head">
+        <span class="kpi-name">Solar PV Usage</span>
+        <span class="kpi-tag" id="tagPv">IDLE</span>
+      </div>
+      <div class="kpi-mid">
+        <div>
+          <div class="kpi-big"><span id="kPvW">0</span><small>W</small></div>
+          <div class="kpi-sub">Array: <b id="kPvV">0.0V</b> • <b id="kPvA">0.00A</b></div>
+        </div>
+        <div class="arc-gauge">
+          <svg viewBox="0 0 60 60"><circle class="arc-track" cx="30" cy="30" r="25"/><circle class="arc-val" id="arcPv" cx="30" cy="30" r="25"/></svg>
+          <span class="arc-txt" id="txtPv">0%</span>
+        </div>
+      </div>
+      <div class="kpi-foot">
+        <span>Peak Today: <b id="peakPv">0W</b></span>
+        <span>Share: <b id="sharePv">0%</b></span>
+      </div>
+    </div>
+
+    <div class="sg-card kpi-tile" style="--accent: #00eba0;">
+      <div class="kpi-head">
+        <span class="kpi-name">Battery Usage</span>
+        <span class="kpi-tag" id="tagBatt">READY</span>
+      </div>
+      <div class="kpi-mid">
+        <div>
+          <div class="kpi-big"><span id="kBattW">0</span><small>W</small></div>
+          <div class="kpi-sub">SOC: <b id="kBattSoc">0.0%</b> • <b id="kBattV">0.0V</b></div>
+        </div>
+        <div class="arc-gauge">
+          <svg viewBox="0 0 60 60"><circle class="arc-track" cx="30" cy="30" r="25"/><circle class="arc-val" id="arcBatt" cx="30" cy="30" r="25"/></svg>
+          <span class="arc-txt" id="txtBatt">0%</span>
+        </div>
+      </div>
+      <div class="kpi-foot">
+        <span>Current: <b id="kBattA">0.0A</b></span>
+        <span>Restore: <b>42%</b></span>
+      </div>
+    </div>
+
+    <div class="sg-card kpi-tile" style="--accent: #00e5ff;">
+      <div class="kpi-head">
+        <span class="kpi-name">Home Load</span>
+        <span class="kpi-tag" id="tagLoad">NORMAL</span>
+      </div>
+      <div class="kpi-mid">
+        <div>
+          <div class="kpi-big"><span id="kLoadW">0</span><small>W</small></div>
+          <div class="kpi-sub">Out: <b id="kLoadV">230.0V</b> • <b id="kLoadA">0.00A</b></div>
+        </div>
+        <div class="arc-gauge">
+          <svg viewBox="0 0 60 60"><circle class="arc-track" cx="30" cy="30" r="25"/><circle class="arc-val" id="arcLoad" cx="30" cy="30" r="25"/></svg>
+          <span class="arc-txt" id="txtLoad">0%</span>
+        </div>
+      </div>
+      <div class="kpi-foot">
+        <span>Freq: <b id="kLoadHz">50.0Hz</b></span>
+        <span>Cap: <b id="kLoadPct">0.0%</b></span>
+      </div>
+    </div>
+
+    <div class="sg-card kpi-tile" style="--accent: #ff2e7e;">
+      <div class="kpi-head">
+        <span class="kpi-name">WAPDA Grid Usage</span>
+        <span class="kpi-tag" id="tagGrid">GRID OFF</span>
+      </div>
+      <div class="kpi-mid">
+        <div>
+          <div class="kpi-big"><span id="kGridW">0</span><small>W</small></div>
+          <div class="kpi-sub">Grid: <b id="kGridV">0.0V</b> • <b id="kGridA">0.00A</b></div>
+        </div>
+        <div class="arc-gauge">
+          <svg viewBox="0 0 60 60"><circle class="arc-track" cx="30" cy="30" r="25"/><circle class="arc-val" id="arcGrid" cx="30" cy="30" r="25"/></svg>
+          <span class="arc-txt" id="txtGrid">0%</span>
+        </div>
+      </div>
+      <div class="kpi-foot">
+        <span>State: <b id="kGridStatus">CUT / 0V</b></span>
+        <span>Freq: <b id="kGridHz">0.0Hz</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. OSCILLOSCOPE + INSPECTOR -->
+  <section class="bottom-row">
+    <div class="sg-card scope-card">
+      <div class="sec-top">
+        <span class="sec-tag">Multi-Channel Power Waveform</span>
+        <div class="legend-pills">
+          <span class="lp"><i style="background:#f7c844"></i>Solar</span>
+          <span class="lp"><i style="background:#00eba0"></i>Battery</span>
+          <span class="lp"><i style="background:#00e5ff"></i>Load</span>
+          <span class="lp"><i style="background:#ff2e7e"></i>WAPDA</span>
+        </div>
+      </div>
+      <div class="scope-canvas-wrap">
+        <canvas id="powerScope"></canvas>
+      </div>
+    </div>
+
+    <div class="sg-card inspector-card">
+      <div class="sec-top">
+        <span class="sec-tag">Live Cloud Parameters (All APIs)</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--gold);" id="paramCount">0 PARAMS</span>
+      </div>
+      <div class="param-table" id="paramTable">
+        <div class="param-row"><span>Waiting for Knox Cloud packet...</span><span>--</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ACCOUNT MODAL -->
+<div class="modal-bg" id="accountModal">
+  <div class="sg-card modal-card">
+    <h2>⚡ Connect Knox Hybrid Cloud</h2>
+    <p>Apna Knox Hybrid username aur password darj karein. Yeh sirf aap ke apne device browser mein save hoga.</p>
+
+    <div class="form-row">
+      <label>Knox Hybrid Username</label>
+      <input type="text" id="inpUser" placeholder="Username likhein..." autocomplete="username" />
+    </div>
+
+    <div class="form-row">
+      <label>Knox Hybrid Password</label>
+      <input type="password" id="inpPass" placeholder="Password likhein..." autocomplete="current-password" />
+    </div>
+
+    <div class="form-row">
+      <label>Battery Bank Capacity (Ah @ 48V LiFePO4)</label>
+      <input type="number" id="inpBattAh" value="100" min="20" max="1000" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-dim" onclick="closeAccountModal()">Close</button>
+      <button class="btn-gold" onclick="saveAccount()">Save & Connect Live</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+  // ================= BUILD CIRCULAR DIAL TICK MARKS =================
+  function buildDialTicks(svgId, maxVal, color) {
+    const svg = document.getElementById(svgId);
+    const g = svg.querySelector('.ticks');
+    const ns = 'http://www.w3.org/2000/svg';
+    const totalTicks = 24;
+    for (let i = 0; i <= totalTicks; i++) {
+      const deg = -120 + (i / totalTicks) * 240;
+      const rad = (deg - 90) * (Math.PI / 180);
+      const isMajor = i % 6 === 0;
+      const rOuter = 50;
+      const rInner = isMajor ? 42 : 45.5;
+      const x1 = 65 + rInner * Math.cos(rad);
+      const y1 = 65 + rInner * Math.sin(rad);
+      const x2 = 65 + rOuter * Math.cos(rad);
+      const y2 = 65 + rOuter * Math.sin(rad);
+
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1.toFixed(1));
+      line.setAttribute('y1', y1.toFixed(1));
+      line.setAttribute('x2', x2.toFixed(1));
+      line.setAttribute('y2', y2.toFixed(1));
+      line.setAttribute('stroke', isMajor ? color : 'rgba(255,255,255,0.22)');
+      line.setAttribute('stroke-width', isMajor ? '1.8' : '1');
+      line.setAttribute('stroke-linecap', 'round');
+      g.appendChild(line);
+
+      if (isMajor) {
+        const rTxt = 33;
+        const tx = 65 + rTxt * Math.cos(rad);
+        const ty = 65 + rTxt * Math.sin(rad) + 3;
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', tx.toFixed(1));
+        txt.setAttribute('y', ty.toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+        txt.setAttribute('font-size', '7.5');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('fill', '#8b9bb4');
+        txt.textContent = Math.round((i / totalTicks) * maxVal);
+        g.appendChild(txt);
+      }
+    }
+  }
+
+  buildDialTicks('svgDialGrid', 24, '#ff2e7e');
+  buildDialTicks('svgDialPv', 20, '#f7c844');
+  buildDialTicks('svgDialBatt', 60, '#00eba0');
+  buildDialTicks('svgDialLoad', 24, '#00e5ff');
+
+  function setNeedleAngle(needleId, val, maxVal) {
+    const ratio = Math.max(0, Math.min(1, Math.abs(val) / maxVal));
+    const deg = -120 + ratio * 240;
+    document.getElementById(needleId).style.transform = `rotate(${deg.toFixed(1)}deg)`;
+  }
+
+  // ================= PURE-JS SHA-1 =================
+  function sha1(str) {
+    const utf8 = unescape(encodeURIComponent(str));
+    const words = [];
+    for (let i = 0; i < utf8.length; i++) {
+      words[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+    }
+    const bitLen = utf8.length * 8;
+    words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+    words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
+
+    let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+    const w = new Array(80);
+    const rol = (n, c) => (n << c) | (n >>> (32 - c));
+
+    for (let i = 0; i < words.length; i += 16) {
+      let a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (let t = 0; t < 80; t++) {
+        w[t] = t < 16 ? (words[i + t] | 0) : rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+        let f, k;
+        if (t < 20) { f = (b & c) | ((~b) & d); k = 0x5a827999; }
+        else if (t < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+        else if (t < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+        else { f = b ^ c ^ d; k = 0xca62c1d6; }
+        const temp = (rol(a, 5) + f + e + k + w[t]) | 0;
+        e = d; d = c; c = rol(b, 30); b = a; a = temp;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+    }
+    return [h0, h1, h2, h3, h4].map(n => (n >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+
+  // ================= CLOUD & STATE ENGINE =================
+  const DESS_BASE = 'https://web.dessmonitor.com/public/';
+  const COMPANY_KEYS = ['bnrl_frRFjEz8Mkn', ''];
+  const RELAYS = [
+    (u) => u,
+    (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+    (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`
+  ];
+
+  let activeRelay = 0;
+  let auth = { token: null, secret: null };
+  let devTarget = null;
+  let pollMs = 1500;
+  let pollTimer = null;
+  let manualOverrideUntil = 0;
+
+  const live = {
+    mode: 'SBU',
+    pvW: 0, pvV: 0.0, pvA: 0.0,
+    loadW: 0, loadV: 230.0, loadHz: 50.0, loadPct: 0.0,
+    gridW: 0, gridV: 0.0, gridHz: 0.0, gridA: 0.0,
+    battSoc: 0.0, battV: 0.0, battW: 0, battA: 0.0,
+    peakPvW: 0,
+    peakLoadW: 0,
+    sessionSolarBattKwh: 0,
+    lastTickTs: Date.now(),
+    lastPacketSignature: '',
+    lastPacketTimeStr: '',
+    lastPacketChangedAt: Date.now(),
+    pingMs: 0,
+    rawParams: []
+  };
+
+  const view = { ...live };
+  const BUF_SIZE = 120;
+  const scope = {
+    pv: Array(BUF_SIZE).fill(0),
+    batt: Array(BUF_SIZE).fill(0),
+    load: Array(BUF_SIZE).fill(0),
+    grid: Array(BUF_SIZE).fill(0)
+  };
+
+  function showToast(msg) {
+    const el = document.getElementById('toastBox');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._tid);
+    el._tid = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function extractWatts(valRaw, unitRaw) {
+    const str = String(valRaw || '').trim();
+    const num = parseFloat(str.replace(/[^0-9.-]/g, ''));
+    if (isNaN(num)) return NaN;
+    const u = `${str} ${unitRaw || ''}`.toLowerCase();
+    if (u.includes('kw')) return Math.round(num * 1000);
+    return Math.round(num);
+  }
+
+  // ================= SMART-GLASS PANEL CLOCK =================
+  const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  function tickPanelClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const ms = String(now.getMilliseconds()).padStart(3, '0');
+    document.getElementById('wallClock').innerHTML = `${hh}:${mm}:<span class="sec">${ss}</span>.<span class="ms">${ms}</span>`;
+
+    const dateStr = `${DAYS[now.getDay()]} • ${String(now.getDate()).padStart(2, '0')} ${MONTHS[now.getMonth()]} ${now.getFullYear()} • PKT`;
+    document.getElementById('wallDate').textContent = dateStr;
+    requestAnimationFrame(tickPanelClock);
+  }
+  requestAnimationFrame(tickPanelClock);
+
+  // ================= 250ms HIGH-SPEED RENDER & kWh INTEGRATOR =================
+  setInterval(() => {
+    const now = Date.now();
+    const dtHours = (now - live.lastTickTs) / 3600000;
+    live.lastTickTs = now;
+
+    const greenWatts = Math.max(0, live.loadW - live.gridW);
+    live.sessionSolarBattKwh += (greenWatts * dtHours) / 1000;
+
+    const ease = (c, t) => c + (t - c) * 0.5;
+    view.pvW = Math.round(ease(view.pvW, live.pvW));
+    view.loadW = Math.round(ease(view.loadW, live.loadW));
+    view.gridW = Math.round(ease(view.gridW, live.gridW));
+    view.battW = Math.round(ease(view.battW, live.battW));
+    view.battSoc = +(ease(view.battSoc, live.battSoc)).toFixed(1);
+    view.pvV = live.pvV;
+    view.pvA = live.pvA;
+    view.battV = live.battV;
+    view.battA = live.battA;
+    view.loadV = live.loadV;
+    view.loadHz = live.loadHz;
+    view.loadPct = live.loadPct;
+    view.gridV = live.gridV;
+    view.gridHz = live.gridHz;
+    view.gridA = live.gridA;
+    view.mode = live.mode;
+    view.pingMs = live.pingMs;
+
+    scope.pv.push(view.pvW); scope.pv.shift();
+    scope.batt.push(Math.max(0, -view.battW)); scope.batt.shift();
+    scope.load.push(view.loadW); scope.load.shift();
+    scope.grid.push(view.gridW); scope.grid.shift();
+
+    renderDashboard();
+  }, 250);
+
+  // ================= DESSMONITOR CLOUD API =================
+  async function dessFetch(query, useToken = true) {
+    const salt = String(Date.now());
+    let raw, url;
+    if (useToken && auth.token && auth.secret) {
+      raw = `${salt}${auth.secret}${auth.token}${query}`;
+      url = `${DESS_BASE}?sign=${sha1(raw)}&salt=${salt}&token=${auth.token}${query}`;
+    } else {
+      const pHash = sha1(getCreds().pass);
+      raw = `${salt}${pHash}${query}`;
+      url = `${DESS_BASE}?sign=${sha1(raw)}&salt=${salt}${query}`;
+    }
+
+    for (let i = 0; i < RELAYS.length; i++) {
+      const idx = (activeRelay + i) % RELAYS.length;
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 8000);
+        const resp = await fetch(RELAYS[idx](url), { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        activeRelay = idx;
+        return json;
+      } catch (e) {}
+    }
+    throw new Error('Cloud unreachable');
+  }
+
+  async function loginCloud() {
+    const { user, pass } = getCreds();
+    if (!user || !pass) {
+      openAccountModal();
+      throw new Error('Login required');
+    }
+    for (const ck of COMPANY_KEYS) {
+      const res = await dessFetch(`&action=authSource&usr=${encodeURIComponent(user)}&source=1&company-key=${ck}`, false);
+      if (res.err === 0 && res.dat) {
+        auth.token = res.dat.token;
+        auth.secret = res.dat.secret;
+        return;
+      }
+    }
+    throw new Error('Invalid Knox Username/Password');
+  }
+
+  async function discoverDevice() {
+    if (devTarget) return;
+    const plants = await dessFetch('&action=webQueryPlants&source=1');
+    if (plants.err !== 0) {
+      auth.token = null;
+      await loginCloud();
+      return discoverDevice();
+    }
+    const pid = plants.dat.plant[0].pid;
+    const devs = await dessFetch(`&action=webQueryDeviceEs&source=1&pid=${pid}`);
+    const inv = devs.dat.device.find(d => d.devcode);
+    if (!inv) throw new Error('No inverter found');
+
+    devTarget = { pn: inv.pn, sn: inv.sn, devcode: inv.devcode, devaddr: inv.devaddr };
+    document.getElementById('pnLabel').textContent = `PN: ${inv.pn}`;
+  }
+
+  function flattenDessResponse(dat, prefix, outList) {
+    if (!dat || typeof dat !== 'object') return;
+
+    if (dat.pars && typeof dat.pars === 'object') {
+      Object.values(dat.pars).forEach(sec => {
+        if (!Array.isArray(sec)) return;
+        sec.forEach(p => {
+          outList.push({
+            id: String(p.id || '').toLowerCase(),
+            name: String(p.par || p.id || '').trim(),
+            val: String(p.val || '').trim(),
+            unit: String(p.unit || '').trim()
+          });
+        });
+      });
+    }
+
+    const walk = (obj, path) => {
+      if (!obj || typeof obj !== 'object') return;
+      if (Array.isArray(obj)) {
+        obj.forEach((item, idx) => walk(item, `${path}[${idx}]`));
+        return;
+      }
+      if ('par' in obj && 'val' in obj) {
+        outList.push({
+          id: String(obj.id || path).toLowerCase(),
+          name: String(obj.par || obj.id || path).trim(),
+          val: String(obj.val || '').trim(),
+          unit: String(obj.unit || '').trim()
+        });
+        return;
+      }
+      Object.entries(obj).forEach(([k, v]) => {
+        if (k === 'pars') return;
+        const nextKey = path ? `${path}.${k}` : k;
+        if (v !== null && typeof v === 'object') {
+          walk(v, nextKey);
+        } else if (v !== null && v !== '') {
+          outList.push({
+            id: nextKey.toLowerCase(),
+            name: `${prefix}${k}`,
+            val: String(v).trim(),
+            unit: ''
+          });
+        }
+      });
+    };
+    walk(dat, '');
+  }
+
+  async function syncCloud() {
+    const chip = document.getElementById('connChip');
+    const lbl = document.getElementById('connLabel');
+
+    try {
+      const t0 = performance.now();
+      if (!auth.token) await loginCloud();
+      if (!devTarget) await discoverDevice();
+
+      const devQs = `source=1&devcode=${devTarget.devcode}&pn=${devTarget.pn}&devaddr=${devTarget.devaddr}&sn=${devTarget.sn}&i18n=en_US`;
+
+      const [rLast, rPars, rFlow] = await Promise.allSettled([
+        dessFetch(`&action=querySPDeviceLastData&${devQs}`),
+        dessFetch(`&action=queryDeviceParsEs&${devQs}`),
+        dessFetch(`&action=webQueryDeviceEnergyFlowEs&${devQs}`)
+      ]);
+
+      const ping = Math.round(performance.now() - t0);
+      const items = [];
+
+      if (rLast.status === 'fulfilled' && rLast.value && rLast.value.err === 0) {
+        flattenDessResponse(rLast.value.dat, '[Last] ', items);
+      } else if (rLast.status === 'fulfilled' && rLast.value && rLast.value.err === 2) {
+        auth.token = null;
+        return;
+      }
+
+      if (rPars.status === 'fulfilled' && rPars.value && rPars.value.err === 0) {
+        flattenDessResponse(rPars.value.dat, '[Pars] ', items);
+      }
+
+      if (rFlow.status === 'fulfilled' && rFlow.value && rFlow.value.err === 0) {
+        flattenDessResponse(rFlow.value.dat, '[Flow] ', items);
+      }
+
+      let pvW = 0, pvV = 0, directPvA = null;
+      let loadW = 0, loadV = 0.0, loadHz = 0.0, loadPct = 0.0;
+      let gridW = null, gridV = 0.0, gridHz = 0.0, directGridA = null;
+      let battSoc = 0.0, battV = 0.0, chgA = 0.0, disA = 0.0, chgW = 0, disW = 0, flowBattW = null, battDir = null;
+      let cloudPriorityMode = null;
+      let packetTs = '';
+      const dedupMap = new Map();
+
+      items.forEach(p => {
+        const cleanName = p.name.replace(/^\[(Last|Pars|Flow)\]\s*/i, '');
+        const t = `${cleanName} ${p.id}`.toLowerCase();
+        const valRaw = p.val;
+        const unit = p.unit;
+        const num = parseFloat(valRaw.replace(/[^0-9.-]/g, ''));
+        const watts = extractWatts(valRaw, unit);
+
+        if (cleanName && valRaw && !dedupMap.has(p.name)) {
+          dedupMap.set(p.name, `${valRaw}${unit ? ' ' + unit : ''}`);
+        }
+
+        // 0. Output Source Priority (Match all Knox/DessMonitor labels)
+        if (t.includes('output source priority') || t.includes('bse_output_source_priority') || t.includes('output_priority')) {
+          const vUp = valRaw.toUpperCase();
+          if (vUp.includes('SUB') || vUp === '0' || vUp.includes('SOLAR FIRST') || vUp.includes('SOLAR-UTILITY') || vUp.includes('UTILITY')) {
+            cloudPriorityMode = 'SUB';
+          } else if (vUp.includes('SBU') || vUp === '1' || vUp.includes('SOLAR-BATTERY')) {
+            cloudPriorityMode = 'SBU';
+          }
+        }
+
+        // 1. Battery SOC & Voltage
+        if ((t.includes('soc') || t.includes('battery_capacity') || t.includes('battery capacity') || t.includes('battery percentage')) && !t.includes('ah') && !isNaN(num) && num > 0 && num <= 100) {
+          battSoc = num;
+        } else if ((t.includes('battery_voltage') || t.includes('battery voltage')) && !isNaN(num) && num > 0) {
+          battV = num;
+        }
+        // 2. Battery Power & Current
+        else if ((t.includes('battery_power') || t.includes('bt_power')) && !isNaN(watts)) {
+          flowBattW = watts;
+        } else if (t.includes('direction') && !isNaN(num)) {
+          battDir = num;
+        } else if (t.includes('battery') && t.includes('discharg') && t.includes('current') && !isNaN(num) && num > 0) {
+          disA = Math.max(disA, num);
+        } else if (t.includes('battery') && t.includes('charg') && !t.includes('discharg') && t.includes('current') && !isNaN(num) && num > 0) {
+          chgA = Math.max(chgA, num);
+        } else if (t.includes('battery') && t.includes('discharg') && t.includes('power') && !isNaN(watts) && watts > 0) {
+          disW = Math.max(disW, watts);
+        } else if (t.includes('battery') && t.includes('charg') && !t.includes('discharg') && t.includes('power') && !isNaN(watts) && watts > 0) {
+          chgW = Math.max(chgW, watts);
+        }
+        // 3. Solar PV
+        else if ((t.includes('pv_total_power') || (t.includes('pv') && t.includes('power'))) && !isNaN(watts) && watts > 0) {
+          pvW = Math.max(pvW, watts);
+        } else if (t.includes('pv') && t.includes('voltage') && !isNaN(num) && num > 0) {
+          pvV = Math.max(pvV, num);
+        } else if (t.includes('pv') && t.includes('current') && !isNaN(num) && num >= 0) {
+          directPvA = directPvA === null ? num : Math.max(directPvA, num);
+        }
+        // 4. Home Load & Output
+        else if ((t.includes('active_load_power') || t.includes('output active power') || t.includes('load active power')) && !isNaN(watts) && watts > 0) {
+          loadW = Math.max(loadW, watts);
+        } else if (t.includes('output') && t.includes('voltage') && !t.includes('pv') && !isNaN(num) && num > 50) {
+          loadV = num;
+        } else if (t.includes('output') && t.includes('frequency') && !isNaN(num) && num > 10) {
+          loadHz = num;
+        } else if (t.includes('load') && t.includes('percent') && !isNaN(num) && num > 0) {
+          loadPct = num;
+        }
+        // 5. WAPDA / Municipal Power & Current
+        else if ((t.includes('grid_voltage') || t.includes('grid voltage') || t.includes('ac input voltage') || (t.includes('municipal') && t.includes('voltage'))) && !isNaN(num) && num > 0) {
+          gridV = num;
+        } else if ((t.includes('grid_frequency') || t.includes('grid frequency') || t.includes('ac input frequency')) && !isNaN(num) && num > 0) {
+          gridHz = num;
+        } else if ((t.includes('grid_current') || t.includes('grid current') || t.includes('ac input current') || (t.includes('municipal') && t.includes('current'))) && !isNaN(num) && num >= 0) {
+          directGridA = directGridA === null ? num : Math.max(directGridA, num);
+        } else if ((t.includes('grid_in_power') || t.includes('municipal power input power') || t.includes('grid power') || t.includes('ac input power')) && !isNaN(watts)) {
+          gridW = gridW === null ? watts : Math.max(gridW, watts);
+        }
+        // 6. Timestamp & SN
+        else if ((t.includes('date') || t.includes('time') || t.includes('gts')) && valRaw && valRaw.length >= 8 && !packetTs) {
+          packetTs = valRaw;
+        } else if (cleanName.toLowerCase() === 'sn' && valRaw) {
+          document.getElementById('snLabel').textContent = `SN: ${valRaw}`;
+        }
+      });
+
+      const gridPresent = gridV >= 110;
+      if (!gridPresent) {
+        gridW = 0;
+        gridHz = 0.0;
+        directGridA = 0;
+      }
+
+      let battW = 0;
+      let battA = 0.0;
+      if (chgW > 0 || disW > 0) {
+        battW = chgW - disW;
+        battA = battV > 0 ? +(battW / battV).toFixed(1) : +(chgA - disA).toFixed(1);
+      } else if (chgA > 0 || disA > 0) {
+        battA = +(chgA - disA).toFixed(1);
+        battW = Math.round(battA * (battV || 52.4));
+      } else if (flowBattW !== null && flowBattW !== 0) {
+        if (flowBattW > 0 && battDir === 0) battW = -flowBattW;
+        else battW = flowBattW;
+        battA = battV > 0 ? +(battW / battV).toFixed(1) : 0.0;
+      } else if (!gridPresent && loadW > pvW) {
+        battW = -(loadW - pvW);
+        battA = battV > 0 ? +(battW / battV).toFixed(1) : 0.0;
+      }
+
+      let resolvedGridW = gridW !== null ? gridW : 0;
+      if (gridPresent && resolvedGridW === 0) {
+        if (directGridA !== null && directGridA > 0.05) {
+          resolvedGridW = Math.round(directGridA * gridV);
+        } else {
+          const battSupply = Math.max(0, -battW);
+          const battCharge = Math.max(0, battW);
+          const totalDemand = loadW + battCharge;
+          if (battSupply <= 15 && totalDemand > (pvW + 15)) {
+            resolvedGridW = Math.max(0, totalDemand - pvW);
+          }
+        }
+      }
+
+      let resolvedGridA = 0.0;
+      if (gridPresent) {
+        if (directGridA !== null && directGridA > 0.05) {
+          resolvedGridA = +directGridA.toFixed(2);
+        } else if (resolvedGridW > 0 && gridV > 50) {
+          resolvedGridA = +(resolvedGridW / gridV).toFixed(2);
+        }
+      }
+
+      let resolvedPvA = 0.0;
+      if (directPvA !== null && directPvA > 0.05) {
+        resolvedPvA = +directPvA.toFixed(2);
+      } else if (pvW > 0 && pvV > 10) {
+        resolvedPvA = +(pvW / pvV).toFixed(2);
+      }
+
+      if (loadV < 50) loadV = gridPresent ? gridV : 230.0;
+      if (loadHz < 10) loadHz = gridPresent ? gridHz : 50.0;
+
+      if (Date.now() > manualOverrideUntil) {
+        if (cloudPriorityMode) {
+          live.mode = cloudPriorityMode;
+        } else if (resolvedGridW > 20 && battW >= -15) {
+          live.mode = 'SUB';
+        } else if (gridPresent && resolvedGridW === 0 && battW < -20) {
+          live.mode = 'SBU';
+        }
+      }
+
+      const sig = `${pvW}|${loadW}|${resolvedGridW}|${battW}|${battSoc}|${packetTs}`;
+      if (sig !== live.lastPacketSignature) {
+        live.lastPacketSignature = sig;
+        live.lastPacketTimeStr = packetTs || new Date().toLocaleTimeString('en-GB');
+        live.lastPacketChangedAt = Date.now();
+      }
+
+      live.peakPvW = Math.max(live.peakPvW, pvW);
+      live.peakLoadW = Math.max(live.peakLoadW, loadW);
+      live.rawParams = Array.from(dedupMap.entries()).map(([name, val]) => ({ name, val }));
+
+      Object.assign(live, {
+        pvW, pvV, pvA: resolvedPvA, loadW, loadV, loadHz, loadPct,
+        gridW: resolvedGridW, gridV, gridHz, gridA: resolvedGridA,
+        battSoc, battV, battW, battA,
+        pingMs: ping
+      });
+
+      chip.className = 'conn-chip';
+      lbl.textContent = `CLOUD LIVE • ${ping}ms`;
+      renderRawInspector();
+    } catch (err) {
+      chip.className = 'conn-chip err';
+      lbl.textContent = err.message || 'OFFLINE';
+    }
+  }
+
+  // ================= MODE CONTROL =================
+  async function commandMode(targetMode) {
+    if (targetMode !== 'SBU' && targetMode !== 'SUB') return;
+    if (!devTarget || !auth.token) {
+      showToast('Pehle apna Knox Hybrid account login karein!');
+      openAccountModal();
+      return;
+    }
+
+    const val = targetMode === 'SUB' ? '0' : '1';
+    showToast(`Sending '${targetMode}' command to Knox Hybrid...`);
+    try {
+      const res = await dessFetch(
+        `&action=ctrlDevice&source=1&pn=${devTarget.pn}&devcode=${devTarget.devcode}&devaddr=${devTarget.devaddr}&sn=${devTarget.sn}` +
+        `&id=bse_output_source_priority&val=${val}&i18n=en_US`
+      );
+      if (res.err === 0) {
+        live.mode = targetMode;
+        manualOverrideUntil = Date.now() + 30000;
+        showToast(`SUCCESS: Inverter '${targetMode}' mode par set ho gaya!`);
+      } else {
+        showToast(`Cloud Error: ${res.desc || 'Command rejected'}`);
+      }
+    } catch (e) {
+      showToast('Network error while switching mode');
+    }
+  }
+
+  // ================= UI RENDERING =================
+  function setArc(arcId, txtId, pct) {
+    const c = Math.max(0, Math.min(100, pct));
+    const circ = 157.08;
+    document.getElementById(arcId).style.strokeDashoffset = (circ - (c / 100) * circ).toFixed(1);
+    document.getElementById(txtId).textContent = `${Math.round(c)}%`;
+  }
+
+  function renderDashboard() {
+    const d = view;
+    const dischargeW = Math.max(0, -d.battW);
+    const totalSupply = Math.max(1, d.pvW + dischargeW + d.gridW);
+
+    const solarShare = Math.round((Math.min(d.pvW, d.loadW || d.pvW) / totalSupply) * 100);
+    const gridShare = Math.round((d.gridW / totalSupply) * 100);
+    const battShare = Math.max(0, 100 - solarShare - gridShare);
+
+    const gridOn = d.gridV >= 110;
+    const pvAmpsStr = d.pvA.toFixed(2);
+    const gridAmpsStr = d.gridA.toFixed(2);
+    const loadAmpsNum = d.loadV > 50 ? (d.loadW / d.loadV) : 0;
+    const loadAmpsStr = loadAmpsNum.toFixed(2);
+    const aSign = d.battA > 0 ? `+${d.battA.toFixed(1)}` : d.battA.toFixed(1);
+
+    // 1. Update 4 Compact Circular Needle + Digital Ampere Gauges
+    document.getElementById('ampGridVal').textContent = gridAmpsStr;
+    document.getElementById('ampGridWBig').textContent = `${d.gridW}W`;
+    document.getElementById('ampGridSub').textContent = gridOn ? `${Math.round(d.gridV)}V AC` : 'OFF';
+    setNeedleAngle('needleGrid', d.gridA, 24);
+
+    document.getElementById('ampPvVal').textContent = pvAmpsStr;
+    document.getElementById('ampPvWBig').textContent = `${d.pvW}W`;
+    document.getElementById('ampPvSub').textContent = `${Math.round(d.pvV)}V DC`;
+    setNeedleAngle('needlePv', d.pvA, 20);
+
+    document.getElementById('ampBattVal').textContent = aSign;
+    document.getElementById('ampBattDir').textContent = d.battW > 15 ? 'CHG ↑' : (d.battW < -15 ? 'DIS ↓' : 'IDLE');
+    document.getElementById('ampBattSub').textContent = `${d.battV.toFixed(1)}V`;
+    setNeedleAngle('needleBatt', d.battA, 60);
+
+    document.getElementById('ampLoadVal').textContent = loadAmpsStr;
+    document.getElementById('ampLoadWBig').textContent = `${d.loadW}W`;
+    document.getElementById('ampLoadSub').textContent = `${Math.round(d.loadV)}V AC`;
+    setNeedleAngle('needleLoad', loadAmpsNum, 24);
+
+    // Load Split Bar
+    document.getElementById('mixSolarPct').textContent = `${solarShare}%`;
+    document.getElementById('mixBattPct').textContent = `${battShare}%`;
+    document.getElementById('mixGridPct').textContent = `${gridShare}%`;
+    document.getElementById('barMixSolar').style.width = `${solarShare}%`;
+    document.getElementById('barMixBatt').style.width = `${battShare}%`;
+    document.getElementById('barMixGrid').style.width = `${gridShare}%`;
+
+    // KPI Tiles
+    document.getElementById('kPvW').textContent = d.pvW;
+    document.getElementById('kPvV').textContent = `${d.pvV.toFixed(1)}V`;
+    document.getElementById('kPvA').textContent = `${pvAmpsStr}A`;
+    document.getElementById('tagPv').textContent = d.pvW > 20 ? 'GENERATING' : 'IDLE';
+    document.getElementById('peakPv').textContent = `${live.peakPvW}W`;
+    document.getElementById('sharePv').textContent = `${solarShare}%`;
+    setArc('arcPv', 'txtPv', (d.pvW / 3200) * 100);
+
+    document.getElementById('kBattW').textContent = Math.abs(d.battW);
+    document.getElementById('kBattSoc').textContent = `${d.battSoc.toFixed(1)}%`;
+    document.getElementById('kBattV').textContent = `${d.battV.toFixed(1)}V`;
+    document.getElementById('kBattA').textContent = `${aSign}A`;
+    document.getElementById('tagBatt').textContent = d.battW > 15 ? 'CHARGING' : (d.battW < -15 ? 'DISCHARGING' : 'STANDBY');
+    setArc('arcBatt', 'txtBatt', d.battSoc);
+
+    document.getElementById('kLoadW').textContent = d.loadW;
+    document.getElementById('kLoadV').textContent = `${d.loadV.toFixed(1)}V`;
+    document.getElementById('kLoadA').textContent = `${loadAmpsStr}A`;
+    document.getElementById('kLoadHz').textContent = `${d.loadHz.toFixed(1)}Hz`;
+    document.getElementById('kLoadPct').textContent = `${d.loadPct.toFixed(1)}%`;
+    document.getElementById('tagLoad').textContent = d.loadW > 2000 ? 'HIGH LOAD' : 'ACTIVE';
+    setArc('arcLoad', 'txtLoad', d.loadPct);
+
+    document.getElementById('kGridW').textContent = d.gridW;
+    document.getElementById('kGridV').textContent = `${d.gridV.toFixed(1)}V`;
+    document.getElementById('kGridA').textContent = `${gridAmpsStr}A`;
+    document.getElementById('kGridHz').textContent = `${d.gridHz.toFixed(1)}Hz`;
+    document.getElementById('tagGrid').textContent = !gridOn ? 'WAPDA OFF' : (d.gridW > 15 ? 'SHARING' : '0W STANDBY');
+    document.getElementById('kGridStatus').textContent = gridOn ? 'ONLINE' : 'CUT / 0V';
+    setArc('arcGrid', 'txtGrid', (d.gridW / 3500) * 100);
+
+    // Reactor SVG Nodes
+    document.getElementById('sPvW').textContent = `${d.pvW} W`;
+    document.getElementById('sPvV').textContent = `${d.pvV.toFixed(1)}V • ${pvAmpsStr}A`;
+    document.getElementById('sGridW').textContent = `${d.gridW} W`;
+    document.getElementById('sGridSub').textContent = gridOn ? `${Math.round(d.gridV)}V • ${gridAmpsStr}A` : '0V • 0.00A';
+    document.getElementById('sLoadW').textContent = `${d.loadW} W`;
+    document.getElementById('sLoadPct').textContent = `${loadAmpsStr}A • ${d.loadPct.toFixed(0)}%`;
+    document.getElementById('sBattSoc').textContent = `${d.battSoc.toFixed(1)}%`;
+    document.getElementById('sBattFlow').textContent = `${d.battV.toFixed(1)}V • ${aSign}A`;
+
+    const ageSec = Math.floor((Date.now() - live.lastPacketChangedAt) / 1000);
+    document.getElementById('sCoreAge').textContent = `PKT: ${ageSec}s AGO`;
+
+    const liqH = Math.max(2, Math.round((Math.min(100, d.battSoc) / 100) * 23));
+    const fillEl = document.getElementById('sBattFill');
+    fillEl.setAttribute('height', liqH);
+    fillEl.setAttribute('y', 52 - liqH);
+
+    const coreEl = document.getElementById('sCoreMode');
+    if (d.gridW > 15 && dischargeW > 15) {
+      coreEl.textContent = 'HYBRID MIX';
+      coreEl.setAttribute('fill', '#f7c844');
+    } else if (d.gridW > 15) {
+      coreEl.textContent = 'WAPDA BLEND';
+      coreEl.setAttribute('fill', '#ff2e7e');
+    } else if (d.pvW > 30 && dischargeW === 0) {
+      coreEl.textContent = 'SOLAR PURE';
+      coreEl.setAttribute('fill', '#f7c844');
+    } else {
+      coreEl.textContent = 'BATTERY MODE';
+      coreEl.setAttribute('fill', '#00eba0');
+    }
+
+    const setPipe = (cId, dId, on) => {
+      document.getElementById(cId).style.opacity = on ? '1' : '0.14';
+      document.getElementById(dId).style.display = on ? 'inline' : 'none';
+    };
+    setPipe('cSolar', 'dotSolar', d.pvW > 15);
+    setPipe('cGrid', 'dotGrid', d.gridW > 15);
+    setPipe('cLoad', 'dotLoad', d.loadW > 10);
+
+    const bOn = Math.abs(d.battW) > 15;
+    setPipe('cBatt', 'dotBatt', bOn);
+    if (bOn) {
+      document.getElementById('animBattDir').setAttribute('keyPoints', d.battW >= 0 ? '0;1' : '1;0');
+    }
+
+    const ah = Number(localStorage.getItem('knox_batt_ah') || 100);
+    const totalWh = ah * 51.2;
+    const usableWh = totalWh * Math.max(0, (d.battSoc - 20) / 100);
+    if (dischargeW > 20) {
+      const hrs = usableWh / dischargeW;
+      const h = Math.floor(hrs);
+      const m = Math.round((hrs - h) * 60);
+      document.getElementById('estBackupVal').textContent = `${h}h ${String(m).padStart(2, '0')}m`;
+    } else {
+      document.getElementById('estBackupVal').textContent = d.battW > 20 ? 'Charging ↑' : 'Standby';
+    }
+
+    document.getElementById('sessionKwhVal').textContent = `${live.sessionSolarBattKwh.toFixed(3)} kWh`;
+    document.getElementById('packetAgeVal').textContent = `${ageSec}s ago (${live.lastPacketTimeStr || 'Live'})`;
+    document.getElementById('apiPingVal').textContent = `${d.pingMs} ms`;
+    document.getElementById('dockModeTitle').textContent = d.mode;
+
+    const heroBox = document.getElementById('modeHeroBox');
+    const btnSbu = document.getElementById('btnSbu');
+    const btnSub = document.getElementById('btnSub');
+    if (d.mode === 'SBU') {
+      heroBox.classList.remove('is-sub');
+      btnSbu.classList.add('active-sbu');
+      btnSub.classList.remove('active-sub');
+      document.getElementById('dockModeName').textContent = 'Solar + Battery First';
+      document.getElementById('dockModeSub').textContent = 'WAPDA isolated until battery drops to 42%';
+    } else {
+      heroBox.classList.add('is-sub');
+      btnSub.classList.add('active-sub');
+      btnSbu.classList.remove('active-sbu');
+      document.getElementById('dockModeName').textContent = 'Solar + WAPDA Blend';
+      document.getElementById('dockModeSub').textContent = 'WAPDA carrying load • Auto SBU at ≥42% morning';
+    }
+
+    drawScope();
+  }
+
+  function renderRawInspector() {
+    const box = document.getElementById('paramTable');
+    document.getElementById('paramCount').textContent = `${live.rawParams.length} PARAMS`;
+    if (!live.rawParams.length) return;
+    box.innerHTML = live.rawParams
+      .map(p => `<div class="param-row"><span>${p.name}</span><span>${p.val}</span></div>`)
+      .join('');
+  }
+
+  // ================= 4-CHANNEL OSCILLOSCOPE =================
+  function drawScope() {
+    const canvas = document.getElementById('powerScope');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const y = (h / 5) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const peak = Math.max(1500, ...scope.pv, ...scope.batt, ...scope.load, ...scope.grid) * 1.18;
+
+    const plot = (arr, color, fill) => {
+      ctx.beginPath();
+      arr.forEach((v, idx) => {
+        const x = (idx / (BUF_SIZE - 1)) * w;
+        const y = h - (v / peak) * (h - 18) - 9;
+        idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.3;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 9;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, fill);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fill();
+    };
+
+    plot(scope.grid, '#ff2e7e', 'rgba(255, 46, 126, 0.14)');
+    plot(scope.batt, '#00eba0', 'rgba(0, 235, 160, 0.14)');
+    plot(scope.pv, '#f7c844', 'rgba(247, 200, 68, 0.16)');
+    plot(scope.load, '#00e5ff', 'rgba(0, 229, 255, 0.16)');
+    ctx.restore();
+  }
+
+  // ================= CREDENTIALS =================
+  function getCreds() {
+    return {
+      user: localStorage.getItem('knox_wall_u') || '',
+      pass: localStorage.getItem('knox_wall_p') || ''
+    };
+  }
+
+  function openAccountModal() {
+    const c = getCreds();
+    document.getElementById('inpUser').value = c.user;
+    document.getElementById('inpPass').value = c.pass;
+    document.getElementById('inpBattAh').value = localStorage.getItem('knox_batt_ah') || '100';
+    document.getElementById('accountModal').classList.add('open');
+  }
+
+  function closeAccountModal() {
+    document.getElementById('accountModal').classList.remove('open');
+  }
+
+  function saveAccount() {
+    const u = document.getElementById('inpUser').value.trim();
+    const p = document.getElementById('inpPass').value.trim();
+    const ah = document.getElementById('inpBattAh').value.trim() || '100';
+    if (!u || !p) {
+      showToast('Username aur Password dono likhein!');
+      return;
+    }
+    localStorage.setItem('knox_wall_u', u);
+    localStorage.setItem('knox_wall_p', p);
+    localStorage.setItem('knox_batt_ah', ah);
+    auth = { token: null, secret: null };
+    devTarget = null;
+    closeAccountModal();
+    startSync();
+  }
+
+  function startSync() {
+    clearInterval(pollTimer);
+    syncCloud();
+    pollTimer = setInterval(syncCloud, pollMs);
+  }
+
+  document.getElementById('pollRateSelect').addEventListener('change', (e) => {
+    pollMs = Number(e.target.value);
+    startSync();
+    showToast(`Cloud Poll Rate: ${pollMs / 1000}s`);
+  });
+
+  if (!getCreds().user) {
+    openAccountModal();
+  } else {
+    startSync();
+  }
+</script>
+</body>
+</html>
