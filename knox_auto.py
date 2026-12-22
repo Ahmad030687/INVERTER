@@ -178,8 +178,8 @@ def main():
     soc, current_mode = get_live_status(token, secret, dev)
     log(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
 
-    # 2. Morning Window (06:30 AM - 12:59 PM PKT): Force SUB (<42% Solar+WAPDA), SBU (>=42%)
-    if (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
+    # 2. Morning Window (07:30 AM - 12:59 PM PKT): Force SUB (<42% Solar+WAPDA), SBU (>=42%)
+    if (now_pkt.hour == 7 and now_pkt.minute >= 30) or (8 <= now_pkt.hour <= 12):
         if soc is None:
             log("[WARN] SOC unreadable. Holding safely.")
         elif soc < 42.0:
