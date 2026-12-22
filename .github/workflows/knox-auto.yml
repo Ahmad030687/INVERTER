@@ -7,9 +7,18 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
+# Prevent parallel runs — new run waits, doesn't overlap
+concurrency:
+  group: knox-scheduler
+  cancel-in-progress: false
+
 jobs:
   auto-switch:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
