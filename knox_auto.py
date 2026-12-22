@@ -36,7 +36,7 @@ def login(user: str, password: str):
         res = dess_get(q, password=password)
         if res.get("err") == 0 and res.get("dat"):
             return res["dat"]["token"], res["dat"]["secret"]
-    raise RuntimeError("Knox Hybrid login failed. Check KNOX_USER and KNOX_PASS secrets.")
+    raise RuntimeError("Login failed! Check KNOX_USER and KNOX_PASS in GitHub Secrets.")
 
 
 def get_device(token: str, secret: str) -> dict:
@@ -54,7 +54,7 @@ def get_device(token: str, secret: str) -> dict:
                 "devcode": d["devcode"],
                 "devaddr": d["devaddr"],
             }
-    raise RuntimeError("No active inverter found on account.")
+    raise RuntimeError("No active inverter found.")
 
 
 def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
@@ -65,7 +65,7 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
     soc = None
     current_mode = None
 
-    # 1. First read live EnergyFlow (always reports exact live battery % SOC)
+    # 1. Read live EnergyFlow (reports exact live battery % SOC)
     flow = dess_get(f"&action=webQueryDeviceEnergyFlowEs&{qs}", token=token, secret=secret)
     if flow.get("err") == 0 and isinstance(flow.get("dat"), dict):
         for k, v in flow["dat"].items():
@@ -74,17 +74,17 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                     num = float(str(v).replace("%", "").strip())
                     if 1.0 <= num <= 100.0:
                         soc = num
-                        print(f"[Flow] Live SOC matched ({k}): {soc}%")
+                        print(f"[Flow] Live SOC ({k}): {soc}%")
                 except ValueError:
                     pass
 
-    # 2. Check live telemetry parameters (strictly ignore Ah and bse_ settings)
+    # 2. Check live telemetry parameters (strictly block Ah and bse_ settings)
     for action in ("querySPDeviceLastData", "queryDeviceParsEs"):
         res = dess_get(f"&action={action}&{qs}", token=token, secret=secret)
         pars = res.get("dat", {}).get("pars", {})
         if not isinstance(pars, dict):
             continue
-        for sec_key, section in pars.items():
+        for _, section in pars.items():
             if not isinstance(section, list):
                 continue
             for p in section:
@@ -93,15 +93,13 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                 unit_str = str(p.get("unit", "")).strip().lower()
                 val_str = str(p.get("val", "")).strip()
 
-                # Detect current Output Source Priority
                 if "output source priority" in par_str or "bse_output_source_priority" in pid_str:
                     v_up = val_str.upper()
-                    if "SUB" in v_up or v_up == "0":
+                    if "SUB" in v_up or v_up == "0" or "UTILITY" in v_up or "SOLAR FIRST" in v_up:
                         current_mode = "SUB"
                     elif "SBU" in v_up or v_up == "1":
                         current_mode = "SBU"
 
-                # Ignore settings (bse_), Ah units, cutoff/back thresholds
                 if pid_str.startswith("bse_") or "ah" in unit_str or "ah" in val_str.lower():
                     continue
                 if any(bad in f"{par_str} {pid_str}" for bad in ("cutoff", "back", "max", "rated", "design")):
@@ -113,7 +111,7 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                             num = float(val_str.replace("%", "").strip())
                             if 1.0 <= num <= 100.0 and soc is None:
                                 soc = num
-                                print(f"[{action}] Live SOC matched ({par_str} / {pid_str}): {soc}%")
+                                print(f"[{action}] Live SOC ({par_str}): {soc}%")
                         except ValueError:
                             pass
 
@@ -121,7 +119,6 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
 
 
 def set_inverter_mode(token: str, secret: str, dev: dict, target_mode: str):
-    # SUB = 0, SBU = 1
     val = "0" if target_mode == "SUB" else "1"
     q = (
         f"&action=ctrlDevice&source=1&pn={dev['pn']}&devcode={dev['devcode']}"
@@ -142,36 +139,33 @@ def main():
         raise RuntimeError("Missing KNOX_USER or KNOX_PASS environment secrets.")
 
     now_pkt = datetime.now(PKT)
-    print(f"=== KNOX AUTO SCHEDULER | PKT Time: {now_pkt.strftime('%Y-%m-%d %H:%M:%S')} ===")
+    print(f"=== KNOX AUTO SCHEDULER | PKT: {now_pkt.strftime('%Y-%m-%d %H:%M:%S')} ===")
 
     token, secret = login(user, password)
     dev = get_device(token, secret)
     soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
-    print(f"Device SN: {dev['sn']} | Real Battery SOC: {soc}% | Reported Mode: {current_mode}")
+    print(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
 
-    # 1. Night Shift (02:00 AM - 02:59 AM PKT): Force SUB regardless of battery %
+    # Night Shift (02:00 AM - 02:59 AM PKT): Force SUB
     if now_pkt.hour == 2:
-        print("02:00 AM hour active -> Switching inverter to SUB (WAPDA) mode...")
+        print("02:00 AM window -> Enforcing SUB (WAPDA)...")
         set_inverter_mode(token, secret, dev, "SUB")
 
-    # 2. Morning Window (06:30 AM - 12:59 PM PKT):
-    #    - If battery < 42%: Actively enforce SUB so battery does NOT drain!
-    #    - If battery >= 42%: Switch to SBU once solar/battery is ready.
+    # Morning Window (06:30 AM - 12:59 PM PKT): Force SUB if <42%, SBU if >=42%
     elif (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
         if soc is None:
-            print("[WARN] Could not read valid % SOC. Holding current mode safely.")
+            print("[WARN] SOC unreadable. Holding safely.")
         elif soc < 42.0:
-            print(f"Battery is {soc}% (< 42%) -> Enforcing SUB (WAPDA) mode until 42%...")
+            print(f"Battery {soc}% (< 42%) -> Enforcing SUB (WAPDA)...")
             set_inverter_mode(token, secret, dev, "SUB")
         else:
             if current_mode == "SBU":
-                print(f"Battery is {soc}% (>= 42%) and already in SBU mode.")
+                print(f"Battery {soc}% (>= 42%) -> Already in SBU.")
             else:
-                print(f"Battery reached {soc}% (>= 42%)! Switching to SBU (Solar + Battery)...")
+                print(f"Battery {soc}% (>= 42%) -> Switching to SBU...")
                 set_inverter_mode(token, secret, dev, "SBU")
-
     else:
-        print("Hold window. Keeping current mode.")
+        print("Hold window. No mode change needed.")
 
 
 if __name__ == "__main__":
