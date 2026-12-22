@@ -1,20 +1,14 @@
 name: Knox Hybrid Auto SUB-SBU
 
 on:
+  push:
+    branches: [ main, master ]
   schedule:
-    # 02:00 AM to 02:20 AM PKT (Every 5 mins -> Force SUB)
-    - cron: '0,5,10,15,20 21 * * *'
-    # 06:30 AM to 06:55 AM PKT (Every 5 mins -> Check >= 42% for SBU)
-    - cron: '30,35,40,45,50,55 1 * * *'
-    # 07:00 AM to 12:55 PM PKT (Every 5 mins -> Check >= 42% for SBU)
-    - cron: '*/5 2-7 * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  run-knox-automation:
+  auto-switch:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -25,22 +19,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run Knox Auto Controller
+      - name: Run Knox Auto Mode
         env:
           KNOX_USER: ${{ secrets.KNOX_USER }}
           KNOX_PASS: ${{ secrets.KNOX_PASS }}
         run: python knox_auto.py
-
-      - name: Auto Keep-Alive (Empty Commit Every 50 Days)
-        run: |
-          LAST_COMMIT=$(git log -1 --format=%ct)
-          NOW=$(date +%s)
-          DIFF_DAYS=$(( (NOW - LAST_COMMIT) / 86400 ))
-          echo "Days since last commit: $DIFF_DAYS"
-          if [ "$DIFF_DAYS" -ge 50 ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit --allow-empty -m "chore: keep scheduled workflow alive"
-            git push
-            echo "Keep-alive commit pushed!"
-          fi
