@@ -169,9 +169,9 @@ def main():
     token, secret = login(user, password)
     dev = get_device(token, secret)
 
-    # 1. Midnight Shift (12:00 AM - 12:59 AM PKT): Force SUB (WAPDA)
-    if now_pkt.hour == 0:
-        log("12:00 AM window -> Enforcing SUB (WAPDA)...")
+    # 1. Night Shift (11:00 PM - 11:59 PM PKT): Force SUB (WAPDA)
+    if now_pkt.hour == 23:
+        log("11:00 PM window -> Enforcing SUB (WAPDA)...")
         set_inverter_mode(token, secret, dev, KEY_SUB, "SUB")
         return
 
@@ -195,7 +195,7 @@ def main():
                 log(f"Battery {soc}% (>= 42%) -> Enforcing SBU (Solar + Battery)...")
                 set_inverter_mode(token, secret, dev, KEY_SBU, "SBU")
     else:
-        log("Hold window. No mode change needed.")
+        log("Hold window (11:00 PM - 07:29 AM stays SUB | 01:00 PM - 10:59 PM stays SBU).")
 
 
 if __name__ == "__main__":
