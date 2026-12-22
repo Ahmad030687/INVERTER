@@ -15,19 +15,28 @@ def sha1(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
-def dess_get(query: str, token: str = None, secret: str = None, password: str = None) -> dict:
-    salt = str(int(time.time() * 1000))
-    if token and secret:
-        raw = f"{salt}{secret}{token}{query}"
-        url = f"{DESS_BASE}?sign={sha1(raw)}&salt={salt}&token={token}{query}"
-    else:
-        p_hash = sha1(password)
-        raw = f"{salt}{p_hash}{query}"
-        url = f"{DESS_BASE}?sign={sha1(raw)}&salt={salt}{query}"
+def dess_get(query: str, token: str = None, secret: str = None, password: str = None, retries: int = 3) -> dict:
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            salt = str(int(time.time() * 1000))
+            if token and secret:
+                raw = f"{salt}{secret}{token}{query}"
+                url = f"{DESS_BASE}?sign={sha1(raw)}&salt={salt}&token={token}{query}"
+            else:
+                p_hash = sha1(password)
+                raw = f"{salt}{p_hash}{query}"
+                url = f"{DESS_BASE}?sign={sha1(raw)}&salt={salt}{query}"
 
-    req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+            req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            last_err = e
+            print(f"[Retry {attempt}/{retries}] Cloud slow/timeout: {e}")
+            if attempt < retries:
+                time.sleep(2)
+    raise last_err
 
 
 def login(user: str, password: str):
@@ -65,22 +74,16 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
     soc = None
     current_mode = None
 
-    # 1. Read live EnergyFlow (reports exact live battery % SOC)
-    flow = dess_get(f"&action=webQueryDeviceEnergyFlowEs&{qs}", token=token, secret=secret)
-    if flow.get("err") == 0 and isinstance(flow.get("dat"), dict):
-        for k, v in flow["dat"].items():
-            if "soc" in k.lower() or "battery_capacity" in k.lower():
-                try:
-                    num = float(str(v).replace("%", "").strip())
-                    if 1.0 <= num <= 100.0:
-                        soc = num
-                        print(f"[Flow] Live SOC ({k}): {soc}%")
-                except ValueError:
-                    pass
-
-    # 2. Check live telemetry parameters (strictly block Ah and bse_ settings)
+    # 1. Fast primary telemetry endpoints
     for action in ("querySPDeviceLastData", "queryDeviceParsEs"):
-        res = dess_get(f"&action={action}&{qs}", token=token, secret=secret)
+        if soc is not None and current_mode is not None:
+            break
+        try:
+            res = dess_get(f"&action={action}&{qs}", token=token, secret=secret, retries=2)
+        except Exception as e:
+            print(f"[WARN] {action} skipped due to timeout: {e}")
+            continue
+
         pars = res.get("dat", {}).get("pars", {})
         if not isinstance(pars, dict):
             continue
@@ -115,6 +118,23 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                         except ValueError:
                             pass
 
+    # 2. Fallback to EnergyFlow only if SOC was not found above
+    if soc is None:
+        try:
+            flow = dess_get(f"&action=webQueryDeviceEnergyFlowEs&{qs}", token=token, secret=secret, retries=2)
+            if flow.get("err") == 0 and isinstance(flow.get("dat"), dict):
+                for k, v in flow["dat"].items():
+                    if "soc" in k.lower() or "battery_capacity" in k.lower():
+                        try:
+                            num = float(str(v).replace("%", "").strip())
+                            if 1.0 <= num <= 100.0:
+                                soc = num
+                                print(f"[Flow] Live SOC ({k}): {soc}%")
+                        except ValueError:
+                            pass
+        except Exception as e:
+            print(f"[WARN] EnergyFlow skipped due to timeout: {e}")
+
     return soc, current_mode
 
 
@@ -125,7 +145,7 @@ def set_inverter_mode(token: str, secret: str, dev: dict, target_mode: str):
         f"&devaddr={dev['devaddr']}&sn={dev['sn']}"
         f"&id=bse_output_source_priority&val={val}&i18n=en_US"
     )
-    res = dess_get(q, token=token, secret=secret)
+    res = dess_get(q, token=token, secret=secret, retries=3)
     if res.get("err") == 0:
         print(f"[SUCCESS] Inverter switched to {target_mode} (val={val})")
     else:
@@ -143,16 +163,18 @@ def main():
 
     token, secret = login(user, password)
     dev = get_device(token, secret)
-    soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
-    print(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
 
-    # Night Shift (02:00 AM - 02:59 AM PKT): Force SUB
+    # Night Shift (02:00 AM - 02:59 AM PKT): Force SUB immediately without waiting
     if now_pkt.hour == 2:
         print("02:00 AM window -> Enforcing SUB (WAPDA)...")
         set_inverter_mode(token, secret, dev, "SUB")
+        return
+
+    soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
+    print(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
 
     # Morning Window (06:30 AM - 12:59 PM PKT): Force SUB if <42%, SBU if >=42%
-    elif (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
+    if (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
         if soc is None:
             print("[WARN] SOC unreadable. Holding safely.")
         elif soc < 42.0:
