@@ -11,6 +11,10 @@ COMPANY_KEYS = ["bnrl_frRFjEz8Mkn", ""]
 PKT = timezone(timedelta(hours=5))
 
 
+def log(msg: str):
+    print(msg, flush=True)
+
+
 def sha1(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
@@ -29,13 +33,13 @@ def dess_get(query: str, token: str = None, secret: str = None, password: str = 
                 url = f"{DESS_BASE}?sign={sha1(raw)}&salt={salt}{query}"
 
             req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urlopen(req, timeout=30) as resp:
+            with urlopen(req, timeout=18) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as e:
             last_err = e
-            print(f"[Retry {attempt}/{retries}] Cloud slow/timeout: {e}")
+            log(f"[Retry {attempt}/{retries}] Cloud slow: {e}")
             if attempt < retries:
-                time.sleep(2)
+                time.sleep(1.5)
     raise last_err
 
 
@@ -66,22 +70,52 @@ def get_device(token: str, secret: str) -> dict:
     raise RuntimeError("No active inverter found.")
 
 
-def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
+def discover_priority_keys(token: str, secret: str, dev: dict):
+    """Auto-detects exact field ID and option keys (0, 1, or 2) for SUB and SBU."""
     qs = (
         f"source=1&devcode={dev['devcode']}&pn={dev['pn']}"
         f"&devaddr={dev['devaddr']}&sn={dev['sn']}&i18n=en_US"
     )
-    soc = None
-    current_mode = None
+    field_id = "bse_output_source_priority"
+    sub_key = "0"
+    sbu_key = "1"
 
-    # 1. Fast primary telemetry endpoints
+    try:
+        res = dess_get(f"&action=queryDeviceCtrlField&{qs}", token=token, secret=secret, retries=2)
+        if res.get("err") == 0:
+            fields = res.get("dat", {}).get("field", [])
+            for f in fields:
+                fid = str(f.get("id", ""))
+                fname = str(f.get("name", "")).lower()
+                if "output_source_priority" in fid.lower() or "output source priority" in fname:
+                    field_id = fid
+                    items = f.get("item", [])
+                    log(f"[CTRL MAP] Field '{field_id}' options: {items}")
+                    for it in items:
+                        k = str(it.get("key", ""))
+                        v = str(it.get("val", "")).upper()
+                        if "SBU" in v or "SOLAR-BATTERY" in v or "BATTERY-UTILITY" in v:
+                            sbu_key = k
+                        elif "SUB" in v or "SOLAR-UTILITY" in v or "UTILITY" in v:
+                            sub_key = k
+                    break
+    except Exception as e:
+        log(f"[WARN] CtrlField lookup skipped, using defaults: {e}")
+
+    return field_id, sub_key, sbu_key
+
+
+def get_battery_soc(token: str, secret: str, dev: dict):
+    qs = (
+        f"source=1&devcode={dev['devcode']}&pn={dev['pn']}"
+        f"&devaddr={dev['devaddr']}&sn={dev['sn']}&i18n=en_US"
+    )
+
     for action in ("querySPDeviceLastData", "queryDeviceParsEs"):
-        if soc is not None and current_mode is not None:
-            break
         try:
             res = dess_get(f"&action={action}&{qs}", token=token, secret=secret, retries=2)
         except Exception as e:
-            print(f"[WARN] {action} skipped due to timeout: {e}")
+            log(f"[WARN] {action} timeout: {e}")
             continue
 
         pars = res.get("dat", {}).get("pars", {})
@@ -96,13 +130,6 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                 unit_str = str(p.get("unit", "")).strip().lower()
                 val_str = str(p.get("val", "")).strip()
 
-                if "output source priority" in par_str or "bse_output_source_priority" in pid_str:
-                    v_up = val_str.upper()
-                    if "SUB" in v_up or v_up == "0" or "UTILITY" in v_up or "SOLAR FIRST" in v_up:
-                        current_mode = "SUB"
-                    elif "SBU" in v_up or v_up == "1":
-                        current_mode = "SBU"
-
                 if pid_str.startswith("bse_") or "ah" in unit_str or "ah" in val_str.lower():
                     continue
                 if any(bad in f"{par_str} {pid_str}" for bad in ("cutoff", "back", "max", "rated", "design")):
@@ -112,44 +139,41 @@ def get_battery_soc_and_mode(token: str, secret: str, dev: dict):
                     if "%" in unit_str or "%" in val_str or pid_str.startswith("bt_"):
                         try:
                             num = float(val_str.replace("%", "").strip())
-                            if 1.0 <= num <= 100.0 and soc is None:
-                                soc = num
-                                print(f"[{action}] Live SOC ({par_str}): {soc}%")
-                        except ValueError:
-                            pass
-
-    # 2. Fallback to EnergyFlow only if SOC was not found above
-    if soc is None:
-        try:
-            flow = dess_get(f"&action=webQueryDeviceEnergyFlowEs&{qs}", token=token, secret=secret, retries=2)
-            if flow.get("err") == 0 and isinstance(flow.get("dat"), dict):
-                for k, v in flow["dat"].items():
-                    if "soc" in k.lower() or "battery_capacity" in k.lower():
-                        try:
-                            num = float(str(v).replace("%", "").strip())
                             if 1.0 <= num <= 100.0:
-                                soc = num
-                                print(f"[Flow] Live SOC ({k}): {soc}%")
+                                log(f"[{action}] Live SOC ({par_str}): {num}%")
+                                return num
                         except ValueError:
                             pass
-        except Exception as e:
-            print(f"[WARN] EnergyFlow skipped due to timeout: {e}")
 
-    return soc, current_mode
+    try:
+        flow = dess_get(f"&action=webQueryDeviceEnergyFlowEs&{qs}", token=token, secret=secret, retries=2)
+        if flow.get("err") == 0 and isinstance(flow.get("dat"), dict):
+            for k, v in flow["dat"].items():
+                if "soc" in k.lower() or "battery_capacity" in k.lower():
+                    try:
+                        num = float(str(v).replace("%", "").strip())
+                        if 1.0 <= num <= 100.0:
+                            log(f"[Flow] Live SOC ({k}): {num}%")
+                            return num
+                    except ValueError:
+                        pass
+    except Exception as e:
+        log(f"[WARN] EnergyFlow timeout: {e}")
+
+    return None
 
 
-def set_inverter_mode(token: str, secret: str, dev: dict, target_mode: str):
-    val = "0" if target_mode == "SUB" else "1"
+def set_inverter_mode(token: str, secret: str, dev: dict, field_id: str, val: str, label: str):
     q = (
         f"&action=ctrlDevice&source=1&pn={dev['pn']}&devcode={dev['devcode']}"
         f"&devaddr={dev['devaddr']}&sn={dev['sn']}"
-        f"&id=bse_output_source_priority&val={val}&i18n=en_US"
+        f"&id={field_id}&val={val}&i18n=en_US"
     )
     res = dess_get(q, token=token, secret=secret, retries=3)
     if res.get("err") == 0:
-        print(f"[SUCCESS] Inverter switched to {target_mode} (val={val})")
+        log(f"[SUCCESS] Inverter set to {label} ({field_id}={val})")
     else:
-        print(f"[WARN] Cloud response for {target_mode}: {res}")
+        log(f"[WARN] Cloud response for {label} ({field_id}={val}): {res}")
 
 
 def main():
@@ -159,35 +183,34 @@ def main():
         raise RuntimeError("Missing KNOX_USER or KNOX_PASS environment secrets.")
 
     now_pkt = datetime.now(PKT)
-    print(f"=== KNOX AUTO SCHEDULER | PKT: {now_pkt.strftime('%Y-%m-%d %H:%M:%S')} ===")
+    log(f"=== KNOX AUTO SCHEDULER | PKT: {now_pkt.strftime('%Y-%m-%d %H:%M:%S')} ===")
 
     token, secret = login(user, password)
     dev = get_device(token, secret)
+    field_id, sub_key, sbu_key = discover_priority_keys(token, secret, dev)
+    log(f"Resolved Keys -> SUB={sub_key} | SBU={sbu_key}")
 
-    # Night Shift (02:00 AM - 02:59 AM PKT): Force SUB immediately without waiting
+    # 1. Night Shift (02:00 AM - 02:59 AM PKT): Force SUB
     if now_pkt.hour == 2:
-        print("02:00 AM window -> Enforcing SUB (WAPDA)...")
-        set_inverter_mode(token, secret, dev, "SUB")
+        log("02:00 AM window -> Enforcing SUB (WAPDA)...")
+        set_inverter_mode(token, secret, dev, field_id, sub_key, "SUB")
         return
 
-    soc, current_mode = get_battery_soc_and_mode(token, secret, dev)
-    print(f"Device SN: {dev['sn']} | Real SOC: {soc}% | Current Mode: {current_mode}")
+    soc = get_battery_soc(token, secret, dev)
+    log(f"Device SN: {dev['sn']} | Real SOC: {soc}%")
 
-    # Morning Window (06:30 AM - 12:59 PM PKT): Force SUB if <42%, SBU if >=42%
+    # 2. Morning Window (06:30 AM - 12:59 PM PKT): Force SUB if <42%, SBU if >=42%
     if (now_pkt.hour == 6 and now_pkt.minute >= 30) or (7 <= now_pkt.hour <= 12):
         if soc is None:
-            print("[WARN] SOC unreadable. Holding safely.")
+            log("[WARN] SOC unreadable. Holding safely.")
         elif soc < 42.0:
-            print(f"Battery {soc}% (< 42%) -> Enforcing SUB (WAPDA)...")
-            set_inverter_mode(token, secret, dev, "SUB")
+            log(f"Battery {soc}% (< 42%) -> Enforcing SUB (WAPDA)...")
+            set_inverter_mode(token, secret, dev, field_id, sub_key, "SUB")
         else:
-            if current_mode == "SBU":
-                print(f"Battery {soc}% (>= 42%) -> Already in SBU.")
-            else:
-                print(f"Battery {soc}% (>= 42%) -> Switching to SBU...")
-                set_inverter_mode(token, secret, dev, "SBU")
+            log(f"Battery {soc}% (>= 42%) -> Enforcing SBU (Solar + Battery)...")
+            set_inverter_mode(token, secret, dev, field_id, sbu_key, "SBU")
     else:
-        print("Hold window. No mode change needed.")
+        log("Hold window. No mode change needed.")
 
 
 if __name__ == "__main__":
