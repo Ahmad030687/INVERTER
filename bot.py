@@ -13,13 +13,21 @@ auth = None
 
 def api(action, **p):
     q = "&" + urllib.parse.urlencode({"action": action, **p, **({} if action == "authSource" else {"source": 1})}, quote_via=urllib.parse.quote, safe="@")
-    salt = str(int(time.time() * 1000))
-    if auth:
-        head = {"sign": sha(salt + auth["secret"] + auth["token"] + q), "salt": salt, "token": auth["token"]}
-    else:
-        head = {"sign": sha(salt + sha(PWD) + q), "salt": salt}
-    with urllib.request.urlopen(BASE + "?" + urllib.parse.urlencode(head) + q, timeout=30) as r:
-        j = json.load(r)
+    tries = 1 if action == "ctrlDevice" else 3  # never repeat a write
+    for n in range(tries):
+        salt = str(int(time.time() * 1000))
+        if auth:
+            head = {"sign": sha(salt + auth["secret"] + auth["token"] + q), "salt": salt, "token": auth["token"]}
+        else:
+            head = {"sign": sha(salt + sha(PWD) + q), "salt": salt}
+        try:
+            with urllib.request.urlopen(BASE + "?" + urllib.parse.urlencode(head) + q, timeout=45) as r:
+                j = json.load(r)
+            break
+        except OSError:
+            if n == tries - 1:
+                raise
+            time.sleep(5)
     if j.get("err") != 0:
         raise SystemExit(f"{action}: {j.get('err')} {j.get('desc')}")
     return j["dat"]
@@ -52,7 +60,12 @@ if not field:
     raise SystemExit("Output priority setting not found: nothing changed")
 keys = {kind(i["val"]): i["key"] for i in field["item"] if kind(i["val"])}
 print("Options:", [i["val"] for i in field["item"]])
-current = kind(str(api("queryDeviceCtrlValue", i18n="en_US", id=field["id"], **dev).get("val", "")))
+try:
+    current = kind(str(api("queryDeviceCtrlValue", i18n="en_US", id=field["id"], **dev).get("val", "")))
+except (OSError, SystemExit) as e:  # inverter slow to answer
+    print("Current mode read failed:", e)
+    current = next((kind(str(r["v"])) for r in data
+                    if "output" in r["n"].lower() and "priority" in r["n"].lower()), None)
 
 soc = None
 for r in data:
@@ -92,13 +105,19 @@ else: want, why = "SUB", "Day: battery below 42%"
 if want == "SBU" and (soc is None or soc < LIMIT):
     want, why = "SUB", "Battery protection (below 42% or unknown)"
 
+current = current or state.get("sent")
 wait = want == "SBU" and not hold and time.time() - state.get("last", 0) < COOLDOWN
 if want and want != current and not wait:
-    if want not in keys or current is None:
+    if want not in keys:
         why = "Mode names not recognised: no change"
     elif LIVE:
-        api("ctrlDevice", i18n="en_US", id=field["id"], val=keys[want], **dev)
-        state["last"], current = time.time(), want
+        state["last"] = time.time()
+        try:
+            api("ctrlDevice", i18n="en_US", id=field["id"], val=keys[want], **dev)
+            state["sent"] = current = want
+        except (OSError, SystemExit) as e:
+            why += " (command not confirmed, will check again)"
+            print("Switch failed:", e)
     else:
         why += f" (test mode: would set {want})"
 
