@@ -1,0 +1,33 @@
+name: inverter
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: run, auto, SBU, SUB
+        default: run
+permissions:
+  contents: write
+concurrency:
+  group: inverter
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous state
+        run: git fetch origin data && git show FETCH_HEAD:data.json > prev.json || true
+      - name: Autopilot
+        run: python3 bot.py
+        env:
+          DESS_USER: ${{ secrets.DESS_USER }}
+          DESS_PASS: ${{ secrets.DESS_PASS }}
+          LIVE: ${{ vars.LIVE }}
+          CMD: ${{ inputs.cmd }}
+      - name: Publish data
+        run: |
+          mkdir out && cp data.json out/ && cd out
+          git init -q -b data && git add data.json
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm data
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
