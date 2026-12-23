@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>KNOX HYBRID • Safe Auto & Flow Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020306;
+    --card: linear-gradient(160deg, rgba(16, 21, 34, 0.95) 0%, rgba(6, 8, 14, 0.99) 100%);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold: #f5c443;
+    --gold-dim: rgba(245, 196, 67, 0.14);
+    --emerald: #00e699;
+    --emerald-dim: rgba(0, 230, 153, 0.14);
+    --cyan: #00d8ff;
+    --cyan-dim: rgba(0, 216, 255, 0.14);
+    --rose: #ff2a6d;
+    --rose-dim: rgba(255, 42, 109, 0.14);
+    --text: #f8fafc;
+    --muted: #64748b;
+    --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    padding: 12px;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 50% -15%, rgba(245, 196, 67, 0.14) 0%, transparent 48%),
+      radial-gradient(circle at 92% 35%, rgba(0, 216, 255, 0.09) 0%, transparent 42%),
+      radial-gradient(circle at 8% 85%, rgba(0, 230, 153, 0.09) 0%, transparent 42%);
+  }
+
+  .wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(14px);
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 12px 18px; border-color: rgba(245, 196, 67, 0.25); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge-icon {
+    width: 42px; height: 42px; border-radius: 13px;
+    background: linear-gradient(135deg, #f5c443 0%, #e08e0b 100%);
+    display: grid; place-items: center; box-shadow: 0 0 24px rgba(245, 196, 67, 0.42); flex-shrink: 0;
+  }
+  .badge-icon svg { width: 22px; height: 22px; fill: #000; }
+  .brand-title { font-size: 16px; font-weight: 900; letter-spacing: 0.7px; }
+  .brand-title span { color: var(--gold); }
+  .brand-sub { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .clock-box {
+    background: #03050a; border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px; padding: 6px 16px; text-align: center;
+  }
+  .clock-main { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: 0.6px; }
+  .clock-main .sec { color: var(--cyan); }
+  .clock-sub { font-family: var(--font-mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+
+  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-pill {
+    display: flex; align-items: center; gap: 7px; padding: 7px 13px;
+    border-radius: 999px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 800;
+    background: var(--emerald-dim); border: 1px solid rgba(0, 230, 153, 0.4); color: var(--emerald);
+  }
+  .status-pill.warn { background: var(--gold-dim); border-color: rgba(245, 196, 67, 0.4); color: var(--gold); }
+  .status-pill.err { background: var(--rose-dim); border-color: rgba(255, 42, 109, 0.45); color: var(--rose); }
+  .pulse-dot-ui {
+    width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 10px currentColor; animation: pBlink 1s infinite alternate;
+  }
+  @keyframes pBlink { from { opacity: 0.35; transform: scale(0.8); } to { opacity: 1; transform: scale(1.25); } }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0; border-radius: 11px; padding: 7px 12px;
+    font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .icon-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(245, 196, 67, 0.08); }
+
+  /* HERO */
+  .hero-grid { display: grid; grid-template-columns: 1.85fr 1fr; gap: 12px; }
+  @media (max-width: 1060px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .hub-card { padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .sec-label { font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+  .poll-select {
+    background: #03050a; color: var(--gold); border: 1px solid rgba(245, 196, 67, 0.35);
+    border-radius: 9px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; outline: none;
+  }
+
+  .hub-stage { width: 100%; height: 520px; display: grid; place-items: center; }
+  @media (max-width: 720px) { .hub-stage { height: 390px; } }
+  .hub-stage svg { width: 100%; height: 100%; max-width: 960px; overflow: visible; }
+
+  .flow-dash { stroke-dasharray: 11 14; animation: dashMove 1.15s linear infinite; }
+  .flow-dash.rev { animation-direction: reverse; }
+  @keyframes dashMove { to { stroke-dashoffset: -50; } }
+
+  .spin-cw { transform-origin: 480px 260px; animation: rot 16s linear infinite; }
+  .spin-ccw { transform-origin: 480px 260px; animation: rot 10s linear infinite reverse; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  .mix-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+  .mix-meta { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; margin-bottom: 6px; flex-wrap: wrap; gap: 6px; }
+  .mix-bar { height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 999px; overflow: hidden; display: flex; gap: 2px; }
+  .mix-s { background: var(--gold); transition: width 0.35s ease; }
+  .mix-b { background: var(--emerald); transition: width 0.35s ease; }
+  .mix-g { background: var(--rose); transition: width 0.35s ease; }
+
+  /* CONTROL DOCK */
+  .ctrl-card { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+  .auto-tag {
+    background: var(--emerald-dim); border: 1px solid rgba(0, 230, 153, 0.45);
+    color: var(--emerald); font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  }
+  .auto-tag.off { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); color: var(--muted); }
+
+  .active-banner {
+    background: linear-gradient(135deg, rgba(0, 230, 153, 0.16), rgba(0, 216, 255, 0.05));
+    border: 1px solid rgba(0, 230, 153, 0.4); border-radius: 17px;
+    padding: 15px 16px; display: flex; align-items: center; justify-content: space-between; transition: 0.25s;
+  }
+  .active-banner.sub-mode {
+    background: linear-gradient(135deg, rgba(245, 196, 67, 0.18), rgba(255, 42, 109, 0.07));
+    border-color: rgba(245, 196, 67, 0.45);
+  }
+  .ab-mode { font-family: var(--font-mono); font-size: 32px; font-weight: 800; color: var(--emerald); line-height: 1; }
+  .active-banner.sub-mode .ab-mode { color: var(--gold); }
+  .ab-desc { text-align: right; max-width: 205px; }
+  .ab-desc b { display: block; font-size: 13px; color: #fff; }
+  .ab-desc span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+  .switch-pair {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    background: #03050a; padding: 6px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .sw-btn {
+    background: transparent; border: 1px solid transparent; border-radius: 12px;
+    padding: 13px 8px; color: var(--muted); cursor: pointer; text-align: center; transition: 0.15s ease;
+  }
+  .sw-btn:active { transform: scale(0.97); }
+  .sw-btn strong { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 800; }
+  .sw-btn span { font-size: 10px; opacity: 0.9; }
+  .sw-btn.on-sbu {
+    background: rgba(0, 230, 153, 0.18); border-color: rgba(0, 230, 153, 0.6); color: var(--emerald);
+    box-shadow: 0 0 22px rgba(0, 230, 153, 0.18);
+  }
+  .sw-btn.on-sub {
+    background: rgba(245, 196, 67, 0.2); border-color: rgba(245, 196, 67, 0.65); color: var(--gold);
+    box-shadow: 0 0 22px rgba(245, 196, 67, 0.2);
+  }
+
+  .instant-note { font-family: var(--font-mono); font-size: 9.5px; color: var(--emerald); text-align: center; }
+
+  .stat-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini-stat { background: #03050a; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 13px; padding: 10px 12px; }
+  .mini-stat .lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+  .mini-stat .val { font-family: var(--font-mono); font-size: 15px; font-weight: 800; margin-top: 3px; }
+
+  .sched-box {
+    background: #03050a; border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 13px; padding: 10px 13px; font-family: var(--font-mono); font-size: 10px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .sched-row { display: flex; justify-content: space-between; color: var(--muted); }
+  .sched-row b { color: #e2e8f0; }
+
+  /* GAUGES */
+  .gauges-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .gauges-grid { grid-template-columns: repeat(2, 1fr); } }
+  .gauge-card { padding: 14px 10px; display: flex; flex-direction: column; align-items: center; border-top: 2.5px solid var(--accent); }
+  .g-title { font-size: 10px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  .g-dial { width: 136px; height: 118px; position: relative; display: grid; place-items: center; }
+  .g-dial svg { width: 136px; height: 118px; overflow: visible; }
+  .needle { transform-origin: 65px 65px; transform: rotate(-120deg); transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .g-readout {
+    position: absolute; bottom: 5px; background: #020306; border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px; padding: 2px 10px; font-family: var(--font-mono); font-size: 14.5px; font-weight: 800;
+  }
+  .g-readout small { font-size: 10px; color: var(--accent); margin-left: 2px; }
+  .g-foot { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+  .g-foot b { color: #f1f5f9; }
+
+  /* BOTTOM */
+  .bottom-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+  .scope-card, .params-card { padding: 15px 17px; }
+  .scope-box { height: 185px; margin-top: 6px; }
+  canvas#scopeCanvas { width: 100%; height: 100%; display: block; }
+  .param-search {
+    background: #03050a; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 9px;
+    padding: 6px 10px; color: #fff; font-family: var(--font-mono); font-size: 10.5px; width: 100%; outline: none; margin-bottom: 6px;
+  }
+  .param-search:focus { border-color: var(--gold); }
+  .param-list { height: 152px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-family: var(--font-mono); font-size: 10px; }
+  .p-item { display: flex; justify-content: space-between; background: #03050a; padding: 6px 10px; border-radius: 8px; border-left: 2px solid var(--gold); gap: 8px; }
+  .p-item span:first-child { color: var(--muted); }
+  .p-item span:last-child { color: #fff; font-weight: 700; text-align: right; }
+
+  /* MODAL & TOAST */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(12px);
+    display: none; place-items: center; padding: 16px; z-index: 999;
+  }
+  .modal-overlay.open { display: grid; }
+  .modal-box { width: 100%; max-width: 400px; padding: 24px; border-color: rgba(245, 196, 67, 0.45); }
+  .modal-box h2 { font-size: 18px; color: var(--gold); margin-bottom: 6px; }
+  .modal-box p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+  .fld { margin-bottom: 12px; }
+  .fld label { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+  .fld input {
+    width: 100%; background: #03050a; border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px; padding: 10px 12px; color: #fff; font-family: var(--font-mono); font-size: 13px; outline: none;
+  }
+  .fld input:focus { border-color: var(--gold); }
+  .m-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .btn-primary {
+    flex: 1; background: linear-gradient(135deg, #f5c443, #e08e0b); color: #000;
+    border: none; border-radius: 10px; padding: 11px; font-weight: 800; font-size: 13px; cursor: pointer;
+  }
+  .btn-sec {
+    background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px; padding: 11px 14px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #090c14; border: 1px solid var(--gold); color: #fff;
+    padding: 10px 18px; border-radius: 12px; font-family: var(--font-mono); font-size: 11px;
+    opacity: 0; pointer-events: none; transition: 0.25s; z-index: 1200; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="card topbar">
+    <div class="brand">
+      <div class="badge-icon">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4.09 12.97H11L10 22L19.91 11.03H13L13 2Z"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">KNOX <span>HYBRID</span> • SAFE AUTOPILOT</div>
+        <div class="brand-sub" id="devSnLabel">SN: CONNECTING...</div>
+      </div>
+    </div>
+
+    <div class="clock-box">
+      <div class="clock-main" id="wallClock">00:00:<span class="sec">00</span></div>
+      <div class="clock-sub" id="wallDate">PKT • REAL-TIME ENGINE</div>
+    </div>
+
+    <div class="top-right">
+      <div class="status-pill warn" id="connChip">
+        <span class="pulse-dot-ui"></span>
+        <span id="connLabel">SYNCING</span>
+      </div>
+      <button class="icon-btn" onclick="openAccountModal()">⚙ Account</button>
+    </div>
+  </header>
+
+  <section class="hero-grid">
+    <div class="card hub-card">
+      <div class="sec-head">
+        <span class="sec-label">⚡ Live Energy Flow Engine</span>
+        <select class="poll-select" id="pollSelect">
+          <option value="5000" selected>SAFE: 5.0s</option>
+          <option value="10000">GUARD: 10s</option>
+          <option value="15000">ECO: 15s</option>
+        </select>
+      </div>
+
+      <div class="hub-stage">
+        <svg viewBox="0 0 960 520">
+          <defs>
+            <path id="pathS" d="M 480 122 L 480 184" />
+            <path id="pathG" d="M 284 260 L 402 260" />
+            <path id="pathL" d="M 558 260 L 676 260" />
+            <path id="pathB" d="M 480 336 L 480 398" />
+          </defs>
+
+          <use href="#pathS" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
+          <use href="#pathG" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
+          <use href="#pathL" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
+          <use href="#pathB" stroke="rgba(255,255,255,0.08)" stroke-width="7" stroke-linecap="round"/>
+
+          <use id="lineS" class="flow-dash" href="#pathS" stroke="#f5c443" stroke-width="5" stroke-linecap="round"/>
+          <use id="lineG" class="flow-dash" href="#pathG" stroke="#ff2a6d" stroke-width="5" stroke-linecap="round"/>
+          <use id="lineL" class="flow-dash" href="#pathL" stroke="#00d8ff" stroke-width="5" stroke-linecap="round"/>
+          <use id="lineB" class="flow-dash" href="#pathB" stroke="#00e699" stroke-width="5" stroke-linecap="round"/>
+
+          <circle id="dotS" r="7" fill="#fff" style="filter:drop-shadow(0 0 11px #f5c443)">
+            <animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#pathS"/></animateMotion>
+          </circle>
+          <circle id="dotG" r="7" fill="#fff" style="filter:drop-shadow(0 0 11px #ff2a6d)">
+            <animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#pathG"/></animateMotion>
+          </circle>
+          <circle id="dotL" r="7" fill="#fff" style="filter:drop-shadow(0 0 11px #00d8ff)">
+            <animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#pathL"/></animateMotion>
+          </circle>
+          <circle id="dotB" r="7" fill="#fff" style="filter:drop-shadow(0 0 11px #00e699)">
+            <animateMotion id="animB" dur="1.1s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathB"/></animateMotion>
+          </circle>
+
+          <!-- LARGE SOLAR NODE -->
+          <g transform="translate(344, 12)">
+            <rect width="272" height="108" rx="26" fill="#060911" stroke="rgba(245,196,67,0.78)" stroke-width="2.2"/>
+            <text x="136" y="31" text-anchor="middle" font-size="12.5" font-weight="800" fill="#cbd5e1" letter-spacing="1.6">☀️ SOLAR PV ARRAY</text>
+            <text id="hubPvW" x="136" y="69" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#f5c443">0 W</text>
+            <text id="hubPvSub" x="136" y="94" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94a3b8">0V • 0.00A</text>
+          </g>
+
+          <!-- LARGE WAPDA NODE -->
+          <g transform="translate(12, 206)">
+            <rect width="272" height="108" rx="26" fill="#060911" stroke="rgba(255,42,109,0.78)" stroke-width="2.2"/>
+            <text x="136" y="31" text-anchor="middle" font-size="12.5" font-weight="800" fill="#cbd5e1" letter-spacing="1.6">⚡ WAPDA GRID</text>
+            <text id="hubGridW" x="136" y="69" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#ff2a6d">0 W</text>
+            <text id="hubGridSub" x="136" y="94" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94a3b8">0V • 0.00A</text>
+          </g>
+
+          <!-- CENTER KNOX CORE -->
+          <g>
+            <circle cx="480" cy="260" r="78" fill="#04060b" stroke="rgba(255,255,255,0.22)" stroke-width="2.2"/>
+            <circle class="spin-cw" cx="480" cy="260" r="68" fill="none" stroke="rgba(245,196,67,0.68)" stroke-width="2.2" stroke-dasharray="18 10"/>
+            <circle class="spin-ccw" cx="480" cy="260" r="56" fill="none" stroke="rgba(0,216,255,0.58)" stroke-width="1.6" stroke-dasharray="7 8"/>
+            <text x="480" y="238" text-anchor="middle" font-size="10.5" font-weight="800" fill="#64748b" letter-spacing="1.8">KNOX CORE</text>
+            <text id="hubCoreState" x="480" y="268" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800" fill="#00e699">SBU</text>
+            <text id="hubPktAge" x="480" y="291" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#f5c443">SAFE</text>
+          </g>
+
+          <!-- LARGE HOME LOAD NODE -->
+          <g transform="translate(676, 206)">
+            <rect width="272" height="108" rx="26" fill="#060911" stroke="rgba(0,216,255,0.78)" stroke-width="2.2"/>
+            <text x="136" y="31" text-anchor="middle" font-size="12.5" font-weight="800" fill="#cbd5e1" letter-spacing="1.6">🏠 HOME LOAD</text>
+            <text id="hubLoadW" x="136" y="69" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#00d8ff">0 W</text>
+            <text id="hubLoadSub" x="136" y="94" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94a3b8">0.00A • 0%</text>
+          </g>
+
+          <!-- LARGE BATTERY NODE -->
+          <g transform="translate(344, 400)">
+            <rect width="272" height="108" rx="26" fill="#060911" stroke="rgba(0,230,153,0.78)" stroke-width="2.2"/>
+            <text x="136" y="31" text-anchor="middle" font-size="12.5" font-weight="800" fill="#cbd5e1" letter-spacing="1.6">🔋 BATTERY BANK</text>
+            <text id="hubBattSoc" x="136" y="69" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800" fill="#00e699">0.0%</text>
+            <text id="hubBattSub" x="136" y="94" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="13" fill="#94a3b8">0.0V • 0.0A</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="mix-wrap">
+        <div class="mix-meta">
+          <span style="color:var(--gold)">SOLAR: <b id="pctS">0%</b></span>
+          <span style="color:var(--emerald)">BATTERY: <b id="pctB">0%</b></span>
+          <span style="color:var(--rose)">WAPDA: <b id="pctG">0%</b></span>
+        </div>
+        <div class="mix-bar">
+          <div class="mix-s" id="barS" style="width:0%"></div>
+          <div class="mix-b" id="barB" style="width:100%"></div>
+          <div class="mix-g" id="barG" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card ctrl-card">
+      <div>
+        <div class="sec-head">
+          <span class="sec-label">Output Priority Control</span>
+          <button class="auto-tag" id="autoBtn" onclick="toggleAutoPilot()">🛡 SAFE AUTO: ON</button>
+        </div>
+
+        <div class="active-banner" id="modeBanner">
+          <div>
+            <div style="font-size:9px;font-weight:800;color:var(--muted);letter-spacing:1px;">ACTIVE MODE</div>
+            <div class="ab-mode" id="bannerMode">SBU</div>
+          </div>
+          <div class="ab-desc">
+            <b id="bannerTitle">Solar + Battery</b>
+            <span id="bannerSub">WAPDA isolated until 42%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="switch-pair">
+        <button class="sw-btn on-sbu" id="btnSbu" onclick="commandMode('SBU', true)">
+          <strong>SBU MODE</strong>
+          <span>Solar + Battery</span>
+        </button>
+        <button class="sw-btn" id="btnSub" onclick="commandMode('SUB', true)">
+          <strong>SUB MODE</strong>
+          <span>Solar + WAPDA</span>
+        </button>
+      </div>
+
+      <div class="instant-note">🛡 Instant manual switch • Anti-spam queue • Zero inverter hang</div>
+
+      <div class="stat-pairs">
+        <div class="mini-stat">
+          <div class="lbl">Est. Backup</div>
+          <div class="val" id="backupVal" style="color:var(--emerald)">--h --m</div>
+        </div>
+        <div class="mini-stat">
+          <div class="lbl">Green Saved</div>
+          <div class="val" id="kwhVal" style="color:var(--gold)">0.000 kWh</div>
+        </div>
+      </div>
+
+      <div class="sched-box">
+        <div class="sched-row"><span>Night Preserve</span><b>11:30 PM → SUB</b></div>
+        <div class="sched-row"><span>Morning Restore</span><b>07:00 AM (≥42% SBU)</b></div>
+        <div class="sched-row"><span>Cloud Latency</span><b id="pingVal">-- ms</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gauges-grid">
+    <div class="card gauge-card" style="--accent: #ff2a6d;">
+      <div class="g-title">⚡ WAPDA AC</div>
+      <div class="g-dial">
+        <svg viewBox="0 0 130 116" id="svgGrid"><g class="ticks"></g><circle cx="65" cy="65" r="52" fill="none" stroke="rgba(255,42,109,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/><g class="needle" id="ndlGrid"><polygon points="65,16 62.5,65 67.5,65" fill="#ff2a6d"/><circle cx="65" cy="65" r="5.5" fill="#07090f" stroke="#ff2a6d" stroke-width="2"/></g></svg>
+        <div class="g-readout"><span id="valGridA">0.00</span><small>A</small></div>
+      </div>
+      <div class="g-foot"><b id="valGridW">0W</b> • <span id="valGridV">0V</span></div>
+    </div>
+
+    <div class="card gauge-card" style="--accent: #f5c443;">
+      <div class="g-title">☀️ SOLAR PV DC</div>
+      <div class="g-dial">
+        <svg viewBox="0 0 130 116" id="svgPv"><g class="ticks"></g><circle cx="65" cy="65" r="52" fill="none" stroke="rgba(245,196,67,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/><g class="needle" id="ndlPv"><polygon points="65,16 62.5,65 67.5,65" fill="#f5c443"/><circle cx="65" cy="65" r="5.5" fill="#07090f" stroke="#f5c443" stroke-width="2"/></g></svg>
+        <div class="g-readout"><span id="valPvA">0.00</span><small>A</small></div>
+      </div>
+      <div class="g-foot"><b id="valPvW">0W</b> • <span id="valPvV">0V</span></div>
+    </div>
+
+    <div class="card gauge-card" style="--accent: #00e699;">
+      <div class="g-title">🔋 BATTERY DC</div>
+      <div class="g-dial">
+        <svg viewBox="0 0 130 116" id="svgBatt"><g class="ticks"></g><circle cx="65" cy="65" r="52" fill="none" stroke="rgba(0,230,153,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/><g class="needle" id="ndlBatt"><polygon points="65,16 62.5,65 67.5,65" fill="#00e699"/><circle cx="65" cy="65" r="5.5" fill="#07090f" stroke="#00e699" stroke-width="2"/></g></svg>
+        <div class="g-readout"><span id="valBattA">0.0</span><small>A</small></div>
+      </div>
+      <div class="g-foot"><b id="valBattSoc">0.0%</b> • <span id="valBattV">0.0V</span></div>
+    </div>
+
+    <div class="card gauge-card" style="--accent: #00d8ff;">
+      <div class="g-title">🏠 HOME LOAD</div>
+      <div class="g-dial">
+        <svg viewBox="0 0 130 116" id="svgLoad"><g class="ticks"></g><circle cx="65" cy="65" r="52" fill="none" stroke="rgba(0,216,255,0.22)" stroke-width="2" stroke-dasharray="218 110" transform="rotate(150 65 65)"/><g class="needle" id="ndlLoad"><polygon points="65,16 62.5,65 67.5,65" fill="#00d8ff"/><circle cx="65" cy="65" r="5.5" fill="#07090f" stroke="#00d8ff" stroke-width="2"/></g></svg>
+        <div class="g-readout"><span id="valLoadA">0.00</span><small>A</small></div>
+      </div>
+      <div class="g-foot"><b id="valLoadW">0W</b> • <span id="valLoadV">230V</span></div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="card scope-card">
+      <div class="sec-head">
+        <span class="sec-label">Live Wattage Oscilloscope</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted);">
+          <b style="color:var(--gold)">■</b> PV &nbsp;
+          <b style="color:var(--emerald)">■</b> BATT &nbsp;
+          <b style="color:var(--cyan)">■</b> LOAD &nbsp;
+          <b style="color:var(--rose)">■</b> WAPDA
+        </span>
+      </div>
+      <div class="scope-box"><canvas id="scopeCanvas"></canvas></div>
+    </div>
+
+    <div class="card params-card">
+      <div class="sec-head">
+        <span class="sec-label">Inverter Telemetry Feed</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--gold);" id="paramCount">0 ITEMS</span>
+      </div>
+      <input class="param-search" id="paramSearch" placeholder="Filter parameter..." oninput="renderParams()" />
+      <div class="param-list" id="paramList">
+        <div class="p-item"><span>Connecting to Knox Cloud...</span><span>--</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-overlay" id="accountModal">
+  <div class="card modal-box">
+    <h2>⚡ Knox Hybrid Login</h2>
+    <p>Apna DESSMonitor / Knox Hybrid username aur password darj karein.</p>
+    <div class="fld"><label>Username</label><input type="text" id="inpUser" placeholder="Username..." autocomplete="username" /></div>
+    <div class="fld"><label>Password</label><input type="password" id="inpPass" placeholder="Password..." autocomplete="current-password" /></div>
+    <div class="fld"><label>Battery Capacity (Ah)</label><input type="number" id="inpAh" value="100" min="20" max="1000" /></div>
+    <div class="m-btns">
+      <button class="btn-sec" onclick="closeAccountModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveAccount()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+  function buildTicks(svgId, maxVal, color) {
+    const svg = document.getElementById(svgId), g = svg.querySelector('.ticks'), ns = 'http://www.w3.org/2000/svg';
+    for (let i = 0; i <= 24; i++) {
+      const deg = -120 + (i / 24) * 240, rad = (deg - 90) * (Math.PI / 180), major = i % 6 === 0;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (65 + (major ? 42 : 45.5) * Math.cos(rad)).toFixed(1));
+      line.setAttribute('y1', (65 + (major ? 42 : 45.5) * Math.sin(rad)).toFixed(1));
+      line.setAttribute('x2', (65 + 50 * Math.cos(rad)).toFixed(1));
+      line.setAttribute('y2', (65 + 50 * Math.sin(rad)).toFixed(1));
+      line.setAttribute('stroke', major ? color : 'rgba(255,255,255,0.2)');
+      line.setAttribute('stroke-width', major ? '1.8' : '1');
+      g.appendChild(line);
+      if (major) {
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', (65 + 32 * Math.cos(rad)).toFixed(1));
+        txt.setAttribute('y', (65 + 32 * Math.sin(rad) + 3).toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+        txt.setAttribute('font-size', '7.5'); txt.setAttribute('font-weight', '700'); txt.setAttribute('fill', '#64748b');
+        txt.textContent = Math.round((i / 24) * maxVal);
+        g.appendChild(txt);
+      }
+    }
+  }
+  buildTicks('svgGrid', 24, '#ff2a6d'); buildTicks('svgPv', 20, '#f5c443'); buildTicks('svgBatt', 60, '#00e699'); buildTicks('svgLoad', 24, '#00d8ff');
+  function setNeedle(id, val, maxVal) { document.getElementById(id).style.transform = `rotate(${(-120 + Math.max(0, Math.min(1, Math.abs(val) / maxVal)) * 240).toFixed(1)}deg)`; }
+
+  function sha1(str) {
+    const utf8 = unescape(encodeURIComponent(str)), words = [];
+    for (let i = 0; i < utf8.length; i++) words[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+    const bitLen = utf8.length * 8;
+    words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+    words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
+    let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+    const w = new Array(80), rol = (n, c) => (n << c) | (n >>> (32 - c));
+    for (let i = 0; i < words.length; i += 16) {
+      let a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (let t = 0; t < 80; t++) {
+        w[t] = t < 16 ? (words[i + t] | 0) : rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+        let f, k;
+        if (t < 20) { f = (b & c) | ((~b) & d); k = 0x5a827999; } else if (t < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; } else if (t < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; } else { f = b ^ c ^ d; k = 0xca62c1d6; }
+        const temp = (rol(a, 5) + f + e + k + w[t]) | 0; e = d; d = c; c = rol(b, 30); b = a; a = temp;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+    }
+    return [h0, h1, h2, h3, h4].map(n => (n >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+
+  const DESS_BASE = 'https://web.dessmonitor.com/public/';
+  const COMPANY_KEYS = ['bnrl_frRFjEz8Mkn', ''];
+  const RELAYS = [u => u, u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`, u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`];
+
+  let activeRelay = 0, auth = { token: null, secret: null }, devTarget = null, pollMs = 5000, pollTimer = null;
+  let isSyncing = false, failStreak = 0, manualHoldUntil = 0, autoPilot = localStorage.getItem('knox_autopilot') !== 'off';
+  let lastAutoCmd = 0, pendingCmd = null, cmdBusy = false;
+
+  const live = { mode: 'SBU', pvW: 0, pvV: 0, pvA: 0, loadW: 0, loadV: 230, loadPct: 0, gridW: 0, gridV: 0, gridA: 0, battSoc: 0, battV: 0, battW: 0, battA: 0, kwh: 0, lastTick: Date.now(), lastSig: '', lastChanged: Date.now(), ping: 0, params: [] };
+  const view = { ...live }, BUF = 110;
+  const scope = { pv: Array(BUF).fill(0), batt: Array(BUF).fill(0), load: Array(BUF).fill(0), grid: Array(BUF).fill(0) };
+
+  function showToast(msg) { const el = document.getElementById('toastBox'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
+  function refreshAutoUI() { const b = document.getElementById('autoBtn'); b.classList.toggle('off', !autoPilot); b.textContent = autoPilot ? '🛡 SAFE AUTO: ON' : '🛡 SAFE AUTO: OFF'; }
+  refreshAutoUI();
+  function toggleAutoPilot() { autoPilot = !autoPilot; localStorage.setItem('knox_autopilot', autoPilot ? 'on' : 'off'); refreshAutoUI(); showToast(autoPilot ? 'Safe Auto-Pilot Active' : 'Auto-Pilot Paused'); }
+
+  setInterval(() => {
+    const d = new Date();
+    document.getElementById('wallClock').innerHTML = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:<span class="sec">${String(d.getSeconds()).padStart(2,'0')}</span>`;
+    document.getElementById('wallDate').textContent = d.toDateString().toUpperCase() + ' • PKT';
+  }, 500);
+
+  setInterval(() => {
+    const now = Date.now(), dtH = (now - live.lastTick) / 3600000; live.lastTick = now;
+    live.kwh += (Math.max(0, live.loadW - live.gridW) * dtH) / 1000;
+    const ease = (c, t) => c + (t - c) * 0.45;
+    view.pvW = Math.round(ease(view.pvW, live.pvW)); view.loadW = Math.round(ease(view.loadW, live.loadW));
+    view.gridW = Math.round(ease(view.gridW, live.gridW)); view.battW = Math.round(ease(view.battW, live.battW));
+    view.battSoc = +(ease(view.battSoc, live.battSoc)).toFixed(1);
+    Object.assign(view, { pvV: live.pvV, pvA: live.pvA, loadV: live.loadV, loadPct: live.loadPct, gridV: live.gridV, gridA: live.gridA, battV: live.battV, battA: live.battA, mode: live.mode, ping: live.ping });
+    scope.pv.push(view.pvW); scope.pv.shift(); scope.batt.push(Math.max(0, -view.battW)); scope.batt.shift();
+    scope.load.push(view.loadW); scope.load.shift(); scope.grid.push(view.gridW); scope.grid.shift();
+    renderUI();
+  }, 250);
+
+  async function dessFetch(query, useToken = true) {
+    const salt = String(Date.now());
+    const raw = (useToken && auth.token && auth.secret) ? `${salt}${auth.secret}${auth.token}${query}` : `${salt}${sha1(getCreds().pass)}${query}`;
+    const url = (useToken && auth.token && auth.secret) ? `${DESS_BASE}?sign=${sha1(raw)}&salt=${salt}&token=${auth.token}${query}` : `${DESS_BASE}?sign=${sha1(raw)}&salt=${salt}${query}`;
+    for (let i = 0; i < RELAYS.length; i++) {
+      const idx = (activeRelay + i) % RELAYS.length;
+      try {
+        const ctrl = new AbortController(), tid = setTimeout(() => ctrl.abort(), 9000);
+        const r = await fetch(RELAYS[idx](url), { signal: ctrl.signal }); clearTimeout(tid);
+        if (!r.ok) continue;
+        const j = await r.json(); activeRelay = idx; return j;
+      } catch (e) {}
+    }
+    throw new Error('Cloud Slow');
+  }
+
+  async function loginCloud() {
+    const { user, pass } = getCreds(); if (!user || !pass) { openAccountModal(); throw new Error('Login Needed'); }
+    for (const ck of COMPANY_KEYS) {
+      const res = await dessFetch(`&action=authSource&usr=${encodeURIComponent(user)}&source=1&company-key=${ck}`, false);
+      if (res.err === 0 && res.dat) { auth.token = res.dat.token; auth.secret = res.dat.secret; return; }
+    }
+    throw new Error('Invalid Login');
+  }
+
+  async function discoverDevice() {
+    if (devTarget) return;
+    const plants = await dessFetch('&action=webQueryPlants&source=1');
+    if (plants.err !== 0) { auth.token = null; await loginCloud(); return discoverDevice(); }
+    const devs = await dessFetch(`&action=webQueryDeviceEs&source=1&pid=${plants.dat.plant[0].pid}`);
+    const inv = devs.dat.device.find(d => d.devcode); if (!inv) throw new Error('No Inverter');
+    devTarget = { pn: inv.pn, sn: inv.sn, devcode: inv.devcode, devaddr: inv.devaddr };
+    document.getElementById('devSnLabel').textContent = `SN: ${inv.sn}`;
+  }
+
+  function extractWatts(val, unit) { const n = parseFloat(String(val || '').replace(/[^0-9.-]/g, '')); return isNaN(n) ? NaN : (`${val} ${unit || ''}`.toLowerCase().includes('kw') ? Math.round(n * 1000) : Math.round(n)); }
+
+  function flatten(dat, prefix, out) {
+    if (!dat || typeof dat !== 'object') return;
+    if (dat.pars && typeof dat.pars === 'object') Object.values(dat.pars).forEach(arr => { if (Array.isArray(arr)) arr.forEach(p => out.push({ id: String(p.id || '').toLowerCase(), name: String(p.par || p.id || '').trim(), val: String(p.val || '').trim(), unit: String(p.unit || '').trim() })); });
+    const walk = (o, path) => {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o)) { o.forEach((x, i) => walk(x, `${path}[${i}]`)); return; }
+      Object.entries(o).forEach(([k, v]) => { if (k === 'pars') return; const p = path ? `${path}.${k}` : k; if (v && typeof v === 'object') walk(v, p); else if (v !== null && v !== '') out.push({ id: p.toLowerCase(), name: `${prefix}${k}`, val: String(v).trim(), unit: '' }); });
+    };
+    walk(dat, '');
+  }
+
+  function runAutoPilot(soc, mode) {
+    if (!autoPilot || !devTarget || !auth.token || Date.now() < manualHoldUntil || Date.now() - lastAutoCmd < 60000) return;
+    const now = new Date(), pkt = new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 5 * 3600000);
+    const hhmm = pkt.getHours() * 100 + pkt.getMinutes();
+    let target = (hhmm >= 2330 || hhmm < 700) ? 'SUB' : ((soc >= 42 && soc <= 100) ? 'SBU' : null);
+    if (target && mode && target !== mode) { lastAutoCmd = Date.now(); commandMode(target, false); }
+  }
+
+  async function syncCloud() {
+    if (isSyncing) return; isSyncing = true;
+    const chip = document.getElementById('connChip'), lbl = document.getElementById('connLabel');
+    try {
+      const t0 = performance.now();
+      if (!auth.token) await loginCloud(); if (!devTarget) await discoverDevice();
+      const qs = `source=1&devcode=${devTarget.devcode}&pn=${devTarget.pn}&devaddr=${devTarget.devaddr}&sn=${devTarget.sn}&i18n=en_US`;
+      const [rLast, rPars, rFlow] = await Promise.allSettled([dessFetch(`&action=querySPDeviceLastData&${qs}`), dessFetch(`&action=queryDeviceParsEs&${qs}`), dessFetch(`&action=webQueryDeviceEnergyFlowEs&${qs}`)]);
+      const ping = Math.round(performance.now() - t0), items = [];
+      if (rLast.status === 'fulfilled' && rLast.value?.err === 0) flatten(rLast.value.dat, '', items);
+      else if (rLast.status === 'fulfilled' && rLast.value?.err === 2) { auth.token = null; return; }
+      if (rPars.status === 'fulfilled' && rPars.value?.err === 0) flatten(rPars.value.dat, '', items);
+      if (rFlow.status === 'fulfilled' && rFlow.value?.err === 0) flatten(rFlow.value.dat, '', items);
+
+      let pvW = 0, pvV = 0, pvA = null, loadW = 0, loadV = 0, loadPct = 0, gridW = null, gridV = 0, gridA = null, battSoc = 0, battV = 0, chgA = 0, disA = 0, chgW = 0, disW = 0, flowBattW = null, battDir = null, cloudMode = null;
+      const map = new Map();
+      items.forEach(p => {
+        const t = `${p.name} ${p.id}`.toLowerCase(), uLow = p.unit.toLowerCase(), num = parseFloat(p.val.replace(/[^0-9.-]/g, '')), w = extractWatts(p.val, p.unit);
+        if (p.name && p.val && !map.has(p.name)) map.set(p.name, `${p.val}${p.unit ? ' ' + p.unit : ''}`);
+        if (t.includes('output source priority') || t.includes('bse_output_source_priority')) { const v = p.val.toUpperCase(); if (v.includes('SUB') || v === '0') cloudMode = 'SUB'; else if (v.includes('SBU') || v === '1') cloudMode = 'SBU'; }
+        const blockAh = p.id.startsWith('bse_') || t.includes('ah') || uLow.includes('ah') || t.includes('cutoff') || t.includes('back') || t.includes('rated') || t.includes('design');
+        if (!blockAh && (t.includes('soc') || t.includes('battery_capacity') || t.includes('battery percentage')) && !isNaN(num) && num > 0 && num <= 100) battSoc = num;
+        else if (t.includes('battery_voltage') && !isNaN(num) && num > 0) battV = num;
+        else if ((t.includes('battery_power') || t.includes('bt_power')) && !isNaN(w)) flowBattW = w;
+        else if (t.includes('direction') && !isNaN(num)) battDir = num;
+        else if (t.includes('battery') && t.includes('discharg') && t.includes('current') && !isNaN(num) && num > 0) disA = Math.max(disA, num);
+        else if (t.includes('battery') && t.includes('charg') && !t.includes('discharg') && t.includes('current') && !isNaN(num) && num > 0) chgA = Math.max(chgA, num);
+        else if (t.includes('battery') && t.includes('discharg') && t.includes('power') && !isNaN(w) && w > 0) disW = Math.max(disW, w);
+        else if (t.includes('battery') && t.includes('charg') && !t.includes('discharg') && t.includes('power') && !isNaN(w) && w > 0) chgW = Math.max(chgW, w);
+        else if ((t.includes('pv_total_power') || (t.includes('pv') && t.includes('power'))) && !isNaN(w) && w > 0) pvW = Math.max(pvW, w);
+        else if (t.includes('pv') && t.includes('voltage') && !isNaN(num) && num > 0) pvV = Math.max(pvV, num);
+        else if (t.includes('pv') && t.includes('current') && !isNaN(num) && num >= 0) pvA = pvA === null ? num : Math.max(pvA, num);
+        else if ((t.includes('active_load_power') || t.includes('load active power')) && !isNaN(w) && w > 0) loadW = Math.max(loadW, w);
+        else if (t.includes('output') && t.includes('voltage') && !t.includes('pv') && !isNaN(num) && num > 50) loadV = num;
+        else if (t.includes('load') && t.includes('percent') && !isNaN(num) && num > 0) loadPct = num;
+        else if ((t.includes('grid_voltage') || t.includes('ac input voltage')) && !isNaN(num) && num > 0) gridV = num;
+        else if ((t.includes('grid_current') || t.includes('ac input current')) && !isNaN(num) && num >= 0) gridA = gridA === null ? num : Math.max(gridA, num);
+        else if ((t.includes('grid_in_power') || t.includes('grid power')) && !isNaN(w)) gridW = gridW === null ? w : Math.max(gridW, w);
+      });
+
+      const gridOn = gridV >= 110; if (!gridOn) { gridW = 0; gridA = 0; }
+      let battW = 0, battA = 0;
+      if (chgW > 0 || disW > 0) { battW = chgW - disW; battA = battV > 0 ? +(battW / battV).toFixed(1) : +(chgA - disA).toFixed(1); }
+      else if (chgA > 0 || disA > 0) { battA = +(chgA - disA).toFixed(1); battW = Math.round(battA * (battV || 52.4)); }
+      else if (flowBattW !== null && flowBattW !== 0) { battW = (flowBattW > 0 && battDir === 0) ? -flowBattW : flowBattW; battA = battV > 0 ? +(battW / battV).toFixed(1) : 0; }
+      else if (!gridOn && loadW > pvW) { battW = -(loadW - pvW); battA = battV > 0 ? +(battW / battV).toFixed(1) : 0; }
+
+      let rGridW = gridW !== null ? gridW : 0;
+      if (gridOn && rGridW === 0) { if (gridA !== null && gridA > 0.05) rGridW = Math.round(gridA * gridV); else { const bSup = Math.max(0, -battW), demand = loadW + Math.max(0, battW); if (bSup <= 15 && demand > pvW + 15) rGridW = Math.max(0, demand - pvW); } }
+      const rGridA = gridOn ? (gridA !== null && gridA > 0.05 ? +gridA.toFixed(2) : (gridV > 50 ? +(rGridW / gridV).toFixed(2) : 0)) : 0;
+      const rPvA = pvA !== null && pvA > 0.05 ? +pvA.toFixed(2) : (pvW > 0 && pvV > 10 ? +(pvW / pvV).toFixed(2) : 0);
+      if (loadV < 50) loadV = gridOn ? gridV : 230;
+      if (Date.now() > manualHoldUntil) { if (cloudMode) live.mode = cloudMode; else if (rGridW > 120 && battW >= -15) live.mode = 'SUB'; else if (battW < -25) live.mode = 'SBU'; }
+      runAutoPilot(battSoc, live.mode);
+
+      const sig = `${pvW}|${loadW}|${rGridW}|${battW}|${battSoc}`; if (sig !== live.lastSig) { live.lastSig = sig; live.lastChanged = Date.now(); }
+      Object.assign(live, { pvW, pvV, pvA: rPvA, loadW, loadV, loadPct, gridW: rGridW, gridV, gridA: rGridA, battSoc, battV, battW, battA, ping, params: Array.from(map.entries()) });
+      failStreak = 0; chip.className = 'status-pill'; lbl.textContent = `SAFE LIVE • ${ping}ms`; renderParams();
+    } catch (e) { failStreak++; chip.className = failStreak >= 3 ? 'status-pill err' : 'status-pill warn'; lbl.textContent = failStreak >= 3 ? 'BACKOFF' : (e.message || 'RETRY'); }
+    finally { isSyncing = false; }
+  }
+
+  async function flushCommandQueue() {
+    if (cmdBusy || !pendingCmd) return;
+    const { target, manual } = pendingCmd; pendingCmd = null; cmdBusy = true;
+    try {
+      const res = await dessFetch(`&action=ctrlDevice&source=1&pn=${devTarget.pn}&devcode=${devTarget.devcode}&devaddr=${devTarget.devaddr}&sn=${devTarget.sn}&id=bse_output_source_priority&val=${target === 'SUB' ? '0' : '1'}&i18n=en_US`);
+      if (res.err === 0) { live.mode = target; showToast(`${manual ? 'DONE' : 'AUTO'}: ${target}`); }
+      else if (manual) showToast(`Error: ${res.desc || 'Failed'}`);
+    } catch (e) { if (manual) showToast('Queued retry'); }
+    finally { cmdBusy = false; if (pendingCmd) flushCommandQueue(); }
+  }
+
+  function commandMode(target, manual = true) {
+    if (!devTarget || !auth.token) { if (manual) { showToast('Pehle account login karein'); openAccountModal(); } return; }
+    live.mode = target; if (manual) manualHoldUntil = Date.now() + 20000; renderUI();
+    pendingCmd = { target, manual }; flushCommandQueue();
+    if (manual) showToast(`Instant switch → ${target}`);
+  }
+
+  function renderUI() {
+    const d = view, disW = Math.max(0, -d.battW), total = Math.max(1, d.pvW + disW + d.gridW);
+    const sPct = Math.round((Math.min(d.pvW, d.loadW || d.pvW) / total) * 100), gPct = Math.round((d.gridW / total) * 100), bPct = Math.max(0, 100 - sPct - gPct);
+    const gridOn = d.gridV >= 110, loadA = d.loadV > 50 ? d.loadW / d.loadV : 0, bSign = d.battA > 0 ? `+${d.battA.toFixed(1)}` : d.battA.toFixed(1);
+
+    document.getElementById('valGridA').textContent = d.gridA.toFixed(2); document.getElementById('valGridW').textContent = `${d.gridW}W`; document.getElementById('valGridV').textContent = gridOn ? `${Math.round(d.gridV)}V` : 'OFF'; setNeedle('ndlGrid', d.gridA, 24);
+    document.getElementById('valPvA').textContent = d.pvA.toFixed(2); document.getElementById('valPvW').textContent = `${d.pvW}W`; document.getElementById('valPvV').textContent = `${Math.round(d.pvV)}V`; setNeedle('ndlPv', d.pvA, 20);
+    document.getElementById('valBattA').textContent = bSign; document.getElementById('valBattSoc').textContent = `${d.battSoc.toFixed(1)}%`; document.getElementById('valBattV').textContent = `${d.battV.toFixed(1)}V`; setNeedle('ndlBatt', d.battA, 60);
+    document.getElementById('valLoadA').textContent = loadA.toFixed(2); document.getElementById('valLoadW').textContent = `${d.loadW}W`; document.getElementById('valLoadV').textContent = `${Math.round(d.loadV)}V`; setNeedle('ndlLoad', loadA, 24);
+
+    document.getElementById('hubPvW').textContent = `${d.pvW} W`; document.getElementById('hubPvSub').textContent = `${Math.round(d.pvV)}V • ${d.pvA.toFixed(2)}A`;
+    document.getElementById('hubGridW').textContent = `${d.gridW} W`; document.getElementById('hubGridSub').textContent = gridOn ? `${Math.round(d.gridV)}V • ${d.gridA.toFixed(2)}A` : '0V • 0.00A';
+    document.getElementById('hubLoadW').textContent = `${d.loadW} W`; document.getElementById('hubLoadSub').textContent = `${loadA.toFixed(2)}A • ${Math.round(d.loadPct)}%`;
+    document.getElementById('hubBattSoc').textContent = `${d.battSoc.toFixed(1)}%`; document.getElementById('hubBattSub').textContent = `${d.battV.toFixed(1)}V • ${bSign}A`;
+
+    document.getElementById('hubCoreState').textContent = d.mode;
+    document.getElementById('hubPktAge').textContent = `${Math.floor((Date.now() - live.lastChanged) / 1000)}s AGO`;
+
+    const pipe = (lId, dId, on) => { document.getElementById(lId).style.opacity = on ? '1' : '0.14'; document.getElementById(dId).style.display = on ? 'inline' : 'none'; };
+    pipe('lineS', 'dotS', d.pvW > 15); pipe('lineG', 'dotG', d.gridW > 95); pipe('lineL', 'dotL', d.loadW > 10);
+    const bActive = Math.abs(d.battW) > 15; pipe('lineB', 'dotB', bActive);
+    if (bActive) { document.getElementById('animB').setAttribute('keyPoints', d.battW >= 0 ? '0;1' : '1;0'); document.getElementById('lineB').classList.toggle('rev', d.battW < 0); }
+
+    document.getElementById('pctS').textContent = `${sPct}%`; document.getElementById('pctB').textContent = `${bPct}%`; document.getElementById('pctG').textContent = `${gPct}%`;
+    document.getElementById('barS').style.width = `${sPct}%`; document.getElementById('barB').style.width = `${bPct}%`; document.getElementById('barG').style.width = `${gPct}%`;
+
+    const banner = document.getElementById('modeBanner'); document.getElementById('bannerMode').textContent = d.mode;
+    if (d.mode === 'SBU') { banner.classList.remove('sub-mode'); document.getElementById('btnSbu').classList.add('on-sbu'); document.getElementById('btnSub').classList.remove('on-sub'); document.getElementById('bannerTitle').textContent = 'Solar + Battery'; document.getElementById('bannerSub').textContent = 'WAPDA isolated until 42%'; }
+    else { banner.classList.add('sub-mode'); document.getElementById('btnSub').classList.add('on-sub'); document.getElementById('btnSbu').classList.remove('on-sbu'); document.getElementById('bannerTitle').textContent = 'Solar + WAPDA'; document.getElementById('bannerSub').textContent = 'Auto SBU at ≥42% after 7:00 AM'; }
+
+    const ah = Number(localStorage.getItem('knox_batt_ah') || 100), usableWh = ah * 51.2 * Math.max(0, (d.battSoc - 20) / 100);
+    document.getElementById('backupVal').textContent = disW > 20 ? `${Math.floor(usableWh / disW)}h ${String(Math.round(((usableWh / disW) % 1) * 60)).padStart(2, '0')}m` : (d.battW > 20 ? 'Charging ↑' : 'Standby');
+    document.getElementById('kwhVal').textContent = `${live.kwh.toFixed(3)} kWh`; document.getElementById('pingVal').textContent = `${d.ping} ms`;
+    drawScope();
+  }
+
+  function renderParams() {
+    const q = (document.getElementById('paramSearch').value || '').toLowerCase(), list = document.getElementById('paramList');
+    const filtered = q ? live.params.filter(([k, v]) => k.toLowerCase().includes(q) || v.toLowerCase().includes(q)) : live.params;
+    document.getElementById('paramCount').textContent = `${filtered.length} ITEMS`;
+    if (filtered.length) list.innerHTML = filtered.map(([k, v]) => `<div class="p-item"><span>${k}</span><span>${v}</span></div>`).join('');
+  }
+
+  function drawScope() {
+    const c = document.getElementById('scopeCanvas'), dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+    if (c.width !== r.width * dpr || c.height !== r.height * dpr) { c.width = r.width * dpr; c.height = r.height * dpr; }
+    const ctx = c.getContext('2d'); ctx.save(); ctx.scale(dpr, dpr); const w = r.width, h = r.height; ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; for (let i = 1; i <= 3; i++) { const y = (h / 4) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const peak = Math.max(1500, ...scope.pv, ...scope.batt, ...scope.load, ...scope.grid) * 1.15;
+    const line = (arr, col) => { ctx.beginPath(); arr.forEach((v, i) => { const x = (i / (BUF - 1)) * w, y = h - (v / peak) * (h - 14) - 7; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }); ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke(); };
+    line(scope.grid, '#ff2a6d'); line(scope.batt, '#00e699'); line(scope.pv, '#f5c443'); line(scope.load, '#00d8ff'); ctx.restore();
+  }
+
+  function getCreds() { return { user: localStorage.getItem('knox_wall_u') || '', pass: localStorage.getItem('knox_wall_p') || '' }; }
+  function openAccountModal() { const c = getCreds(); document.getElementById('inpUser').value = c.user; document.getElementById('inpPass').value = c.pass; document.getElementById('inpAh').value = localStorage.getItem('knox_batt_ah') || '100'; document.getElementById('accountModal').classList.add('open'); }
+  function closeAccountModal() { document.getElementById('accountModal').classList.remove('open'); }
+  function saveAccount() {
+    const u = document.getElementById('inpUser').value.trim(), p = document.getElementById('inpPass').value.trim(), ah = document.getElementById('inpAh').value.trim() || '100';
+    if (!u || !p) { showToast('Username & Password likhein'); return; }
+    localStorage.setItem('knox_wall_u', u); localStorage.setItem('knox_wall_p', p); localStorage.setItem('knox_batt_ah', ah);
+    auth = { token: null, secret: null }; devTarget = null; closeAccountModal(); startSync();
+  }
+
+  function startSync() { clearInterval(pollTimer); syncCloud(); const effectiveMs = failStreak >= 3 ? Math.max(pollMs * 2, 15000) : pollMs; pollTimer = setInterval(startSync, effectiveMs); }
+  document.getElementById('pollSelect').addEventListener('change', e => { pollMs = Number(e.target.value); startSync(); });
+
+  if (!getCreds().user) openAccountModal(); else startSync();
+</script>
+</body>
+</html>
