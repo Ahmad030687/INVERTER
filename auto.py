@@ -4,7 +4,7 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 DESS_BASE = "https://web.dessmonitor.com/public/"
@@ -46,7 +46,7 @@ def auth_dess(user: str, password: str, company_keys: list[str]) -> tuple[str, s
     pass_sha1 = sha1_hex(password)
     last_err = "auth failed"
     for ck in company_keys:
-        q = f"&action=authSource&usr={urlencode({'': user})[1:]}&source=1"
+        q = f"&action=authSource&usr={quote(user, safe='')}&source=1"
         if ck:
             q += f"&company-key={ck}"
         res = dess_call(q, user, pass_sha1, ck)
@@ -114,7 +114,8 @@ def parse_watts(val: str, unit: str) -> int | None:
     num = parse_float(val)
     if num is None:
         return None
-    if "kw" in f"{val} {unit}".lower():
+    combo = f"{val} {unit}".lower()
+    if "kw" in combo:
         return int(round(num * 1000))
     return int(round(num))
 
@@ -162,13 +163,19 @@ def extract_telemetry(items: list[dict]) -> dict:
             batt_v = num
         elif num is not None and "battery" in t and ("current" in t or "curr" in t):
             batt_a = num
-        elif w is not None and w > 0 and ("pv_total_power" in t or "solar_power" in t or ("pv" in t and "power" in t)):
+        elif w is not None and w > 0 and (
+            "pv_total_power" in t or "pv_output_power" in t or "pv1_power" in t
+            or "solar_power" in t or ("pv" in t and ("power" in t or "watt" in t))
+        ):
             pv_w = max(pv_w, w)
         elif num is not None and num > 0 and ("pv" in t or "solar" in t) and "voltage" in t:
             pv_v = max(pv_v, num)
         elif num is not None and num >= 0 and ("pv" in t or "solar" in t) and ("current" in t or "curr" in t):
             pv_a = max(pv_a, num)
-        elif w is not None and w > 0 and ("active_load_power" in t or "load active power" in t):
+        elif w is not None and w > 0 and (
+            "active_load_power" in t or "output_active_power" in t or "ac_output_active_power" in t
+            or "load_active_power" in t or "load_power" in t or ("load" in t and ("power" in t or "watt" in t))
+        ):
             load_w = max(load_w, w)
         elif num is not None and num > 50 and "output" in t and "voltage" in t and "pv" not in t:
             load_v = num
@@ -273,7 +280,6 @@ def main() -> None:
     now_pkt = datetime.now(PKT)
     hhmm = now_pkt.hour * 100 + now_pkt.minute
 
-    # Rule: 23:00 to 07:00 PKT -> SUB; after 07:00 AM -> SBU if Battery >= 42%
     if hhmm >= NIGHT_START_HHMM or hhmm < MORNING_END_HHMM:
         switch_mode(
             state, dev, user, pass_sha1, company_keys[0], token, secret,
