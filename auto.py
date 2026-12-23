@@ -2,156 +2,303 @@ import hashlib
 import json
 import os
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import requests
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
-USERNAME = os.getenv("DESS_USER", "ahmadali455")
-PASSWORD = os.getenv("DESS_PASS", "12345678")
-COMPANY_KEY = os.getenv("DESS_COMPANY_KEY", "bnrl_frRFjybEz8")
-INVERTER_SN = os.getenv("INVERTER_SN", "96142506505046")
-DATALOGGER_PN = os.getenv("DATALOGGER_PN", "E50000252760290513")
-DEV_ADDR = os.getenv("DEV_ADDR", "1")
-DEV_CODE = os.getenv("DEV_CODE", "2334")
-PARAM_MODE_ID = os.getenv("PARAM_MODE_ID", "output_source_priority")
-
-MODE_MAP = {"SUB": "1", "SBU": "2"}
-BATTERY_THRESHOLD = 42.0
-COOLDOWN_SEC = 900
-API_BASE = "http://api.dessmonitor.com/public/"
-PKT = timezone(timedelta(hours=5))
+DESS_BASE = "https://web.dessmonitor.com/public/"
+STATE_FILE = Path("autopilot_state.json")
 STATUS_FILE = Path("status.json")
+PKT = timezone(timedelta(hours=5))
+
+BATTERY_THRESHOLD = 42.0
+NIGHT_START_HHMM = 2300  # 11:00 PM PKT
+MORNING_END_HHMM = 700   # 07:00 AM PKT
 
 
-def sha1(s: str) -> str:
-    return hashlib.sha1(s.encode("utf-8")).hexdigest()
+def sha1_hex(text: str) -> str:
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
-def load_status() -> dict:
-    if STATUS_FILE.exists():
-        return json.loads(STATUS_FILE.read_text(encoding="utf-8"))
+def http_get_json(url: str, timeout: int = 15) -> dict:
+    req = Request(url, headers={"User-Agent": "KnoxAutopilot/1.0"})
+    with urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def dess_call(query: str, user: str, pass_sha1: str, company_key: str,
+              token: str | None = None, secret: str | None = None) -> dict:
+    salt = str(int(time.time() * 1000))
+    if token and secret:
+        sign = sha1_hex(f"{salt}{secret}{token}{query}")
+        url = f"{DESS_BASE}?sign={sign}&salt={salt}&token={token}{query}"
+    else:
+        sign = sha1_hex(f"{salt}{pass_sha1}{query}")
+        url = f"{DESS_BASE}?sign={sign}&salt={salt}{query}"
+
+    if "company-key=" not in url and company_key and not token:
+        url += f"&company-key={company_key}"
+    return http_get_json(url)
+
+
+def auth_dess(user: str, password: str, company_keys: list[str]) -> tuple[str, str]:
+    pass_sha1 = sha1_hex(password)
+    last_err = "auth failed"
+    for ck in company_keys:
+        q = f"&action=authSource&usr={urlencode({'': user})[1:]}&source=1"
+        if ck:
+            q += f"&company-key={ck}"
+        res = dess_call(q, user, pass_sha1, ck)
+        if res.get("err") == 0 and isinstance(res.get("dat"), dict):
+            token = res["dat"].get("token")
+            secret = res["dat"].get("secret")
+            if token and secret:
+                return token, secret
+        last_err = res.get("desc") or str(res)
+    raise RuntimeError(f"DESS auth error: {last_err}")
+
+
+def discover_device(user: str, pass_sha1: str, ck: str, token: str, secret: str) -> dict:
+    plants = dess_call("&action=webQueryPlants&source=1", user, pass_sha1, ck, token, secret)
+    if plants.get("err") != 0:
+        raise RuntimeError(f"webQueryPlants failed: {plants}")
+    plant_list = (plants.get("dat") or {}).get("plant") or []
+    if not plant_list:
+        raise RuntimeError("No plant found")
+    pid = plant_list[0]["pid"]
+
+    devs = dess_call(f"&action=webQueryDeviceEs&source=1&pid={pid}", user, pass_sha1, ck, token, secret)
+    if devs.get("err") != 0:
+        raise RuntimeError(f"webQueryDeviceEs failed: {devs}")
+    dev_list = (devs.get("dat") or {}).get("device") or []
+    inv = next((d for d in dev_list if d.get("devcode")), None)
+    if not inv:
+        raise RuntimeError("No inverter found")
     return {
-        "online": True,
-        "status": "Normal",
-        "inverter_sn": INVERTER_SN,
-        "datalogger_pn": DATALOGGER_PN,
-        "active_mode": "SBU",
-        "inverter_state": "Battery mode",
-        "autopilot_enabled": True,
-        "last_switch_time": 0,
-        "last_switch_reason": "Initialized on GitHub",
-        "last_updated": datetime.now(PKT).strftime("%Y-%m-%d %H:%M:%S PKT"),
-        "logs": [],
-        "telemetry": {
-            "pv_volt": 287.2, "pv_watt": 4382.0, "pv_amp": 15.3,
-            "grid_volt": 0.0, "grid_freq": 0.0, "grid_watt": 0.0, "grid_amp": 0.0,
-            "bat_soc": 91.0, "bat_volt": 54.2, "bat_amp": 22.1, "bat_watt": 1197.8,
-            "load_volt": 230.5, "load_watt": 3179.0, "load_pct": 41.0, "load_amp": 13.8,
-            "ac_freq": 50.0, "temp_c": 38.5,
-        },
+        "pn": inv.get("pn", ""),
+        "sn": inv.get("sn", ""),
+        "devcode": inv.get("devcode", ""),
+        "devaddr": inv.get("devaddr", ""),
     }
 
 
-def add_log(st: dict, msg: str):
-    ts = datetime.now(PKT).strftime("%I:%M %p")
-    st["logs"] = ([f"[{ts}] {msg}"] + st.get("logs", []))[:25]
-
-
-def dess_auth():
-    salt = str(int(time.time() * 1000))
-    action = f"&action=auth&usr={USERNAME}&company-key={COMPANY_KEY}"
-    sign = sha1(salt + sha1(PASSWORD) + action)
-    r = requests.get(f"{API_BASE}?sign={sign}&salt={salt}{action}", timeout=12).json()
-    if r.get("err") == 0 and "dat" in r:
-        return r["dat"]["token"], r["dat"]["secret"]
-    return None, None
-
-
-def dess_call(token: str, secret: str, action: str):
-    salt = str(int(time.time() * 1000))
-    sign = sha1(salt + secret + token + action)
-    return requests.get(f"{API_BASE}?sign={sign}&salt={salt}&token={token}{action}", timeout=12).json()
-
-
-def switch_mode(st: dict, token: str, secret: str, target: str, reason: str, force: bool = False):
-    target = target.upper()
-    now = time.time()
-    if st["active_mode"] == target and not force:
+def flatten_items(dat, out: list[dict]) -> None:
+    if not isinstance(dat, dict):
         return
-    if not force and (now - st.get("last_switch_time", 0)) < COOLDOWN_SEC:
-        add_log(st, f"Cooldown active; skipped {target}.")
-        return
-    if token and secret:
-        action = (
-            f"&action=ctrlDevice&pn={DATALOGGER_PN}&devcode={DEV_CODE}"
-            f"&devaddr={DEV_ADDR}&sn={INVERTER_SN}&id={PARAM_MODE_ID}&val={MODE_MAP[target]}"
-        )
-        dess_call(token, secret, action)
-    st["active_mode"] = target
-    st["inverter_state"] = "Battery mode" if target == "SBU" else "Solar + Utility (SUB)"
-    st["last_switch_time"] = now
-    st["last_switch_reason"] = reason
-    add_log(st, f"Shifted -> {target} ({reason})")
+    pars = dat.get("pars")
+    if isinstance(pars, dict):
+        for arr in pars.values():
+            if isinstance(arr, list):
+                for p in arr:
+                    if isinstance(p, dict):
+                        out.append({
+                            "id": str(p.get("id", "")).lower(),
+                            "name": str(p.get("par") or p.get("id") or "").strip(),
+                            "val": str(p.get("val", "")).strip(),
+                            "unit": str(p.get("unit", "")).strip(),
+                        })
 
 
-def main():
-    st = load_status()
-    manual_mode = os.getenv("MANUAL_MODE", "").strip().upper()
-    manual_auto = os.getenv("MANUAL_AUTOPILOT", "").strip().lower()
-
-    if manual_auto in ("true", "false"):
-        st["autopilot_enabled"] = manual_auto == "true"
-        add_log(st, f"Autopilot set to {st['autopilot_enabled']}")
-
-    token, secret = None, None
+def parse_float(text: str) -> float | None:
+    cleaned = "".join(ch for ch in text if ch in "0123456789.-")
+    if not cleaned or cleaned in ("-", ".", "-."):
+        return None
     try:
-        token, secret = dess_auth()
-        if token:
-            q = (
-                f"&action=queryDeviceLastData&pn={DATALOGGER_PN}"
-                f"&devcode={DEV_CODE}&devaddr={DEV_ADDR}&sn={INVERTER_SN}&i18n=en_US"
+        return float(cleaned)
+    except ValueError:
+        return None
+
+
+def parse_watts(val: str, unit: str) -> int | None:
+    num = parse_float(val)
+    if num is None:
+        return None
+    if "kw" in f"{val} {unit}".lower():
+        return int(round(num * 1000))
+    return int(round(num))
+
+
+def extract_telemetry(items: list[dict]) -> dict:
+    pv_w = 0
+    pv_v = 0.0
+    pv_a = 0.0
+    load_w = 0
+    load_v = 230.0
+    grid_w = 0
+    grid_v = 0.0
+    grid_a = 0.0
+    batt_soc = 0.0
+    batt_v = 0.0
+    batt_a = 0.0
+    mode = None
+
+    for p in items:
+        t = f"{p['name']} {p['id']}".lower()
+        u = p["unit"].lower()
+        num = parse_float(p["val"])
+        w = parse_watts(p["val"], p["unit"])
+
+        if "output source priority" in t or "bse_output_source_priority" in t:
+            v = p["val"].upper()
+            if "SUB" in v or v == "0":
+                mode = "SUB"
+            elif "SBU" in v or v == "1":
+                mode = "SBU"
+
+        block_ah = (
+            p["id"].startswith("bse_")
+            or "ah" in t
+            or "ah" in u
+            or "cutoff" in t
+            or "rated" in t
+            or "design" in t
+        )
+        if not block_ah and num is not None and 0 < num <= 100 and (
+            "soc" in t or "battery_capacity" in t or "battery percentage" in t
+        ):
+            batt_soc = num
+        elif num is not None and num > 0 and "battery_voltage" in t:
+            batt_v = num
+        elif num is not None and "battery" in t and ("current" in t or "curr" in t):
+            batt_a = num
+        elif w is not None and w > 0 and ("pv_total_power" in t or "solar_power" in t or ("pv" in t and "power" in t)):
+            pv_w = max(pv_w, w)
+        elif num is not None and num > 0 and ("pv" in t or "solar" in t) and "voltage" in t:
+            pv_v = max(pv_v, num)
+        elif num is not None and num >= 0 and ("pv" in t or "solar" in t) and ("current" in t or "curr" in t):
+            pv_a = max(pv_a, num)
+        elif w is not None and w > 0 and ("active_load_power" in t or "load active power" in t):
+            load_w = max(load_w, w)
+        elif num is not None and num > 50 and "output" in t and "voltage" in t and "pv" not in t:
+            load_v = num
+        elif num is not None and num > 0 and ("grid_voltage" in t or "ac input voltage" in t):
+            grid_v = num
+        elif num is not None and num >= 0 and ("grid_current" in t or "ac input current" in t):
+            grid_a = max(grid_a, num)
+        elif w is not None and ("grid_in_power" in t or "grid power" in t):
+            grid_w = max(grid_w, w)
+
+    if pv_a == 0.0 and pv_w > 0 and pv_v > 10:
+        pv_a = round(pv_w / pv_v, 2)
+
+    return {
+        "mode": mode or "SBU",
+        "pvW": pv_w,
+        "pvV": round(pv_v, 1),
+        "pvA": round(pv_a, 2),
+        "loadW": load_w,
+        "loadV": round(load_v, 1),
+        "gridW": 0 if grid_v < 110 else grid_w,
+        "gridV": round(grid_v, 1),
+        "gridA": 0.0 if grid_v < 110 else round(grid_a, 2),
+        "battSoc": round(batt_soc, 1),
+        "battV": round(batt_v, 1),
+        "battA": round(batt_a, 1),
+    }
+
+
+def load_state() -> dict:
+    if STATE_FILE.exists():
+        try:
+            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"active_mode": None, "last_cmd_ts": 0, "last_cmd_mode": None}
+
+
+def save_state(state: dict) -> None:
+    STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def switch_mode(state: dict, dev: dict, user: str, pass_sha1: str, ck: str,
+                token: str, secret: str, target: str, reason: str) -> bool:
+    now_ts = int(time.time())
+    if state.get("active_mode") == target:
+        print(f"[SKIP] Already in {target} ({reason})")
+        return False
+    if state.get("last_cmd_mode") == target and (now_ts - int(state.get("last_cmd_ts", 0))) < 180:
+        print(f"[GUARD] Duplicate {target} suppressed within 180s")
+        return False
+
+    val = "0" if target == "SUB" else "1"
+    q = (
+        f"&action=ctrlDevice&source=1&pn={dev['pn']}&devcode={dev['devcode']}"
+        f"&devaddr={dev['devaddr']}&sn={dev['sn']}&id=bse_output_source_priority&val={val}&i18n=en_US"
+    )
+    res = dess_call(q, user, pass_sha1, ck, token, secret)
+    if res.get("err") == 0:
+        state["active_mode"] = target
+        state["last_cmd_mode"] = target
+        state["last_cmd_ts"] = now_ts
+        print(f"[CMD OK] Switched to {target} ({reason})")
+        return True
+
+    print(f"[CMD ERR] {res}")
+    return False
+
+
+def main() -> None:
+    user = os.environ.get("DESS_USER", "").strip()
+    password = os.environ.get("DESS_PASS", "").strip()
+    ck_env = os.environ.get("DESS_COMPANY_KEY", "").strip()
+    if not user or not password:
+        raise RuntimeError("Missing DESS_USER or DESS_PASS secret")
+
+    company_keys = [k for k in [ck_env, "bnrl_frRFjEz8Mkn", ""] if k is not None]
+    pass_sha1 = sha1_hex(password)
+    state = load_state()
+
+    token, secret = auth_dess(user, password, company_keys)
+    dev = discover_device(user, pass_sha1, company_keys[0], token, secret)
+
+    qs = (
+        f"source=1&devcode={dev['devcode']}&pn={dev['pn']}"
+        f"&devaddr={dev['devaddr']}&sn={dev['sn']}&i18n=en_US"
+    )
+    items: list[dict] = []
+    for action in ("querySPDeviceLastData", "queryDeviceParsEs", "webQueryDeviceEnergyFlowEs"):
+        try:
+            res = dess_call(f"&action={action}&{qs}", user, pass_sha1, company_keys[0], token, secret)
+            if res.get("err") == 0:
+                flatten_items(res.get("dat"), items)
+        except Exception as exc:
+            print(f"[WARN] {action}: {exc}")
+
+    tele = extract_telemetry(items)
+    soc = tele["battSoc"]
+    if state.get("active_mode") is None:
+        state["active_mode"] = tele["mode"]
+
+    now_pkt = datetime.now(PKT)
+    hhmm = now_pkt.hour * 100 + now_pkt.minute
+
+    # Rule: 23:00 to 07:00 PKT -> SUB; after 07:00 AM -> SBU if Battery >= 42%
+    if hhmm >= NIGHT_START_HHMM or hhmm < MORNING_END_HHMM:
+        switch_mode(
+            state, dev, user, pass_sha1, company_keys[0], token, secret,
+            "SUB", f"Night rule {now_pkt.strftime('%H:%M')} PKT"
+        )
+    else:
+        if soc >= BATTERY_THRESHOLD:
+            switch_mode(
+                state, dev, user, pass_sha1, company_keys[0], token, secret,
+                "SBU", f"Day rule {now_pkt.strftime('%H:%M')} PKT, SOC {soc}% >= {BATTERY_THRESHOLD}%"
             )
-            res = dess_call(token, secret, q)
-            pars = (res or {}).get("dat", {}).get("pars", [])
-            t = st["telemetry"]
-            for item in pars:
-                k = str(item.get("title", "")).lower()
-                try:
-                    v = round(float(item.get("val", 0)), 2)
-                except Exception:
-                    continue
-                if "pv" in k and "volt" in k: t["pv_volt"] = v
-                elif "pv" in k and ("power" in k or "watt" in k): t["pv_watt"] = v
-                elif "grid" in k and "freq" in k: t["grid_freq"] = v
-                elif "battery" in k and ("soc" in k or "cap" in k): t["bat_soc"] = v
-                elif "battery" in k and "volt" in k: t["bat_volt"] = v
-                elif "load" in k and "watt" in k: t["load_watt"] = v
-                elif "load" in k and "percent" in k: t["load_pct"] = v
-                elif "output" in k and "volt" in k: t["load_volt"] = v
-            if t["pv_volt"] > 10 and t["pv_watt"] > 0:
-                t["pv_amp"] = round(t["pv_watt"] / t["pv_volt"], 1)
-            if t["load_volt"] > 50 and t["load_watt"] > 0:
-                t["load_amp"] = round(t["load_watt"] / t["load_volt"], 1)
-            t["bat_watt"] = round(t["bat_volt"] * abs(t["bat_amp"]), 1)
-            add_log(st, "Telemetry polled safely.")
-    except Exception as e:
-        add_log(st, f"Poll skipped safely: {e}")
-
-    if manual_mode in ("SBU", "SUB"):
-        switch_mode(st, token, secret, manual_mode, "Manual GitHub action", force=True)
-    elif st.get("autopilot_enabled", True):
-        now_pkt = datetime.now(PKT)
-        hhmm = now_pkt.hour * 100 + now_pkt.minute
-        soc = float(st["telemetry"].get("bat_soc", 0))
-        if hhmm >= 2330 or hhmm < 700:
-            if st["active_mode"] != "SUB":
-                switch_mode(st, token, secret, "SUB", "23:30 PKT night preserve for stove")
         else:
-            if st["active_mode"] == "SUB" and soc >= BATTERY_THRESHOLD:
-                switch_mode(st, token, secret, "SBU", f"Battery {soc}% >= 42% after 7 AM")
+            print(f"[HOLD] SOC {soc}% < {BATTERY_THRESHOLD}% — keeping {state['active_mode']}")
 
-    st["last_updated"] = datetime.now(PKT).strftime("%Y-%m-%d %H:%M:%S PKT")
-    STATUS_FILE.write_text(json.dumps(st, indent=2), encoding="utf-8")
+    save_state(state)
+
+    status_payload = {
+        "updated_pkt": now_pkt.strftime("%Y-%m-%d %H:%M:%S PKT"),
+        "sn": dev["sn"],
+        "active_mode": state["active_mode"],
+        "rule": "23:00-07:00 SUB | >=07:00 & SOC>=42% SBU",
+        "telemetry": tele,
+    }
+    STATUS_FILE.write_text(json.dumps(status_payload, indent=2), encoding="utf-8")
+    print(json.dumps(status_payload, indent=2))
 
 
 if __name__ == "__main__":
