@@ -21,7 +21,7 @@ def api(action, **p):
         else:
             head = {"sign": sha(salt + sha(PWD) + q), "salt": salt}
         try:
-            with urllib.request.urlopen(BASE + "?" + urllib.parse.urlencode(head) + q, timeout=45) as r:
+            with urllib.request.urlopen(BASE + "?" + urllib.parse.urlencode(head) + q, timeout=180 if action == "ctrlDevice" else 45) as r:
                 j = json.load(r)
             break
         except OSError:
@@ -111,11 +111,12 @@ if want and want != current and not wait:
     if want not in keys:
         why = "Mode names not recognised: no change"
     elif LIVE:
-        state["last"] = time.time()
         try:
             api("ctrlDevice", i18n="en_US", id=field["id"], val=keys[want], **dev)
             state["sent"] = current = want
+            state["last"] = time.time()
         except (OSError, SystemExit) as e:
+            state.pop("sent", None)  # inverter mode unknown, so send again if unreadable
             why += " (command not confirmed, will check again)"
             print("Switch failed:", e)
     else:
