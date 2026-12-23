@@ -2,8 +2,8 @@ import hashlib, json, os, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 BASE = "https://web.dessmonitor.com/public/"
-KEY = "bnrl_frRFjjf8M"  # DessMonitor public app key
-USER, PWD = os.environ["DESS_USER"], os.environ["DESS_PASS"]
+KEY = "bnrl_frRFjEz8Mkn"  # DessMonitor public app key
+USER, PWD = os.environ["DESS_USER"].strip(), os.environ["DESS_PASS"].strip()
 LIVE = os.environ.get("LIVE") == "yes"
 CMD = os.environ.get("CMD") or "run"
 LIMIT, COOLDOWN = 42, 30 * 60
@@ -12,7 +12,7 @@ sha = lambda s: hashlib.sha1(s.encode()).hexdigest()
 auth = None
 
 def api(action, **p):
-    q = "&" + urllib.parse.urlencode({"action": action, **p}, quote_via=urllib.parse.quote, safe="@")
+    q = "&" + urllib.parse.urlencode({"action": action, **p, **({} if action == "authSource" else {"source": 1})}, quote_via=urllib.parse.quote, safe="@")
     salt = str(int(time.time() * 1000))
     if auth:
         head = {"sign": sha(salt + auth["secret"] + auth["token"] + q), "salt": salt, "token": auth["token"]}
@@ -41,7 +41,7 @@ def kind(label):
     return None
 
 auth = None
-auth = api("authSource", usr=USER, **{"company-key": KEY})
+auth = api("authSource", usr=USER, source=1, **{"company-key": KEY})
 d = api("webQueryDeviceEs", page=0, pagesize=10)["device"][0]
 dev = {k: d[k] for k in ("pn", "sn", "devcode", "devaddr")}
 data = list(walk(api("querySPDeviceLastData", i18n="en_US", **dev)))
