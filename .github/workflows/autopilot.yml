@@ -1,0 +1,43 @@
+name: Knox Hybrid Autopilot
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # Safe polling every 10 mins (inverter offline nahi hoga)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Optional manual shift (SBU or SUB)"
+        required: false
+        default: ""
+      autopilot:
+        description: "Set true or false (optional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  run-autopilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - name: Execute Autopilot
+        env:
+          DESS_USER: ${{ secrets.DESS_USER }}
+          DESS_PASS: ${{ secrets.DESS_PASS }}
+          DESS_COMPANY_KEY: ${{ secrets.DESS_COMPANY_KEY }}
+          MANUAL_MODE: ${{ github.event.inputs.mode }}
+          MANUAL_AUTOPILOT: ${{ github.event.inputs.autopilot }}
+        run: python auto.py
+      - name: Save Latest Status for GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          git diff --staged --quiet || git commit -m "chore: update inverter status [skip ci]"
+          git push
